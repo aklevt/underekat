@@ -16,6 +16,9 @@ public class PlaceController : ControllerBase
     }
 
     [HttpGet("{id}", Name = nameof(GetPlace))]
+    [EndpointSummary("Получить публичное место по id")]
+    [ProducesResponseType<PlaceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PlaceResponse>> GetPlace(Guid id)
     {
         var place = await readService.GetPlaceAsync(id);
@@ -27,6 +30,8 @@ public class PlaceController : ControllerBase
     }
 
     [HttpGet]
+    [EndpointSummary("Получить публичные места с поиском по названию")]
+    [ProducesResponseType<PlaceResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PlaceResponse[]>> GetAll([FromQuery] string? search)
     {
         return Ok(await readService.GetPlacesAsync(search));
