@@ -9,8 +9,12 @@ namespace UnderEkat.Api.Infrastructure;
 /// </summary>
 public class UnderEkatDbContext : DbContext
 {
+    public const string UniqueLoginIndexName = "IX_users_normalized_login";
+
     public DbSet<Place> Places => Set<Place>();
     public DbSet<Collection> Collections => Set<Collection>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<UserSession> Sessions => Set<UserSession>();
 
     public UnderEkatDbContext(DbContextOptions<UnderEkatDbContext> options)
         : base(options)
@@ -24,6 +28,45 @@ public class UnderEkatDbContext : DbContext
     {
         ConfigurePlaces(modelBuilder);
         ConfigureCollections(modelBuilder);
+        ConfigureUsers(modelBuilder);
+        ConfigureSessions(modelBuilder);
+    }
+
+    /// <summary>
+    /// Задает структуру таблицы пользователей
+    /// </summary>
+    private static void ConfigureUsers(ModelBuilder modelBuilder)
+    {
+        var user = modelBuilder.Entity<User>();
+
+        user.ToTable("users");
+        user.HasKey(u => u.Id);
+        user.Property(u => u.Id).HasColumnName("id").ValueGeneratedNever();
+        user.Property(u => u.Login).HasColumnName("login").HasMaxLength(30).IsRequired();
+        user.Property(u => u.NormalizedLogin).HasColumnName("normalized_login").HasMaxLength(30).IsRequired();
+        user.Property(u => u.PasswordHash).HasColumnName("password_hash").IsRequired();
+        user.Property(u => u.CreatedAt).HasColumnName("created_at");
+        user.HasIndex(u => u.NormalizedLogin).IsUnique().HasDatabaseName(UniqueLoginIndexName);
+    }
+
+    /// <summary>
+    /// Задает структуру таблицы сессий и связь с пользователем
+    /// </summary>
+    private static void ConfigureSessions(ModelBuilder modelBuilder)
+    {
+        var session = modelBuilder.Entity<UserSession>();
+
+        session.ToTable("sessions");
+        session.HasKey(s => s.Id);
+        session.Property(s => s.Id).HasColumnName("id").ValueGeneratedNever();
+        session.Property(s => s.UserId).HasColumnName("user_id");
+        session.Property(s => s.TokenHash).HasColumnName("token_hash").IsRequired();
+        session.Property(s => s.CreatedAt).HasColumnName("created_at");
+        session.Property(s => s.ExpiresAt).HasColumnName("expires_at");
+        session.Property(s => s.TerminatedAt).HasColumnName("terminated_at");
+        session.HasIndex(s => s.TokenHash).IsUnique();
+        session.HasOne<User>().WithMany().HasForeignKey(s => s.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     /// <summary>

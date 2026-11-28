@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using UnderEkat.Api.Application;
@@ -42,6 +43,9 @@ public class Program
         builder.Services.AddScoped<IPlaceReadSource, EfPlaceReadSource>();
         builder.Services.AddScoped<PublicReadService>();
         builder.Services.AddScoped<PlaceImporter>();
+        builder.Services.AddScoped<IUserRepository, EfUserRepository>();
+        builder.Services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
+        builder.Services.AddScoped<RegistrationService>();
 
         var app = builder.Build();
 
