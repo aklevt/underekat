@@ -20,7 +20,6 @@ Accept: application/json
 GET {{host}}/api/v1/collections/fd53334f-634a-4cd9-b068-0970bf709057
 Accept: application/json
 
-// Примеры для прежних демоданных, в текущем импорте этих id нет
 // ### Подборка с живым местом и заглушкой удаленного
 // GET {{host}}/api/v1/collections/cc000000-0000-4000-8000-000000000001
 // Accept: application/json
