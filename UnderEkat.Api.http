@@ -1,4 +1,56 @@
 @host = http://localhost:5245
+@login = http_test_user
+@password = LocalTestPassword123!
+
+### Получить CSRF-токен
+GET {{host}}/api/v1/auth/csrf
+Accept: application/json
+
+> {%
+    // Сохраняет для следующих запросов
+    client.global.set("csrfToken", response.body.token);
+%}
+
+### Зарегистрироваться (201)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "login": "{{login}}",
+  "password": "{{password}}"
+}
+
+### Войти (204)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "login": "{{login}}",
+  "password": "{{password}}"
+}
+
+### Проверить текущего пользователя (200)
+GET {{host}}/api/v1/auth/me
+Accept: application/json
+
+### Получить CSRF-токен перед выходом
+GET {{host}}/api/v1/auth/csrf
+Accept: application/json
+
+> {%
+    // Сохраняет для следующих запросов
+    client.global.set("csrfToken", response.body.token);
+%}
+
+### Выйти (204)
+POST {{host}}/api/v1/auth/logout
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Проверить пользователя после выхода (401)
+GET {{host}}/api/v1/auth/me
+Accept: application/json
 
 ### Все публичные места
 GET {{host}}/api/v1/places
