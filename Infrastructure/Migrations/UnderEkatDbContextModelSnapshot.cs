@@ -22,6 +22,35 @@ namespace UnderEkat.Api.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Collection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_public");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(55)
+                        .HasColumnType("character varying(55)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("collections", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Place", b =>
                 {
                     b.Property<Guid>("Id")
@@ -71,60 +100,77 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("places", (string)null);
                 });
 
-            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Collection", b =>
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_deleted");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
-                    b.Property<bool>("IsPublic")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_public");
-
-                    b.Property<string>("Name")
+                    b.Property<string>("Login")
                         .IsRequired()
-                        .HasMaxLength(55)
-                        .HasColumnType("character varying(55)")
-                        .HasColumnName("name");
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("login");
 
-                    b.Property<Guid>("OwnerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("owner_id");
+                    b.Property<string>("NormalizedLogin")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("normalized_login");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
 
                     b.HasKey("Id");
 
-                    b.ToTable("collections", (string)null);
+                    b.HasIndex("NormalizedLogin")
+                        .IsUnique()
+                        .HasDatabaseName("IX_users_normalized_login");
+
+                    b.ToTable("users", (string)null);
                 });
 
-            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Place", b =>
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.UserSession", b =>
                 {
-                    b.OwnsOne("UnderEkat.Api.Domain.ValueObjects.Coordinates", "Location", b1 =>
-                        {
-                            b1.Property<Guid>("PlaceId")
-                                .HasColumnType("uuid");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
-                            b1.Property<double>("Latitude")
-                                .HasColumnType("double precision")
-                                .HasColumnName("latitude");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
-                            b1.Property<double>("Longitude")
-                                .HasColumnType("double precision")
-                                .HasColumnName("longitude");
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
 
-                            b1.HasKey("PlaceId");
+                    b.Property<DateTime?>("TerminatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("terminated_at");
 
-                            b1.ToTable("places");
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("token_hash");
 
-                            b1.WithOwner()
-                                .HasForeignKey("PlaceId");
-                        });
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
 
-                    b.Navigation("Location")
-                        .IsRequired();
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("sessions", (string)null);
                 });
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Collection", b =>
@@ -156,6 +202,42 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         });
 
                     b.Navigation("PlaceLinks");
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Place", b =>
+                {
+                    b.OwnsOne("UnderEkat.Api.Domain.ValueObjects.Coordinates", "Location", b1 =>
+                        {
+                            b1.Property<Guid>("PlaceId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<double>("Latitude")
+                                .HasColumnType("double precision")
+                                .HasColumnName("latitude");
+
+                            b1.Property<double>("Longitude")
+                                .HasColumnType("double precision")
+                                .HasColumnName("longitude");
+
+                            b1.HasKey("PlaceId");
+
+                            b1.ToTable("places");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PlaceId");
+                        });
+
+                    b.Navigation("Location")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.UserSession", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
