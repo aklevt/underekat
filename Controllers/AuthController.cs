@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using UnderEkat.Api.Application;
 using UnderEkat.Api.Contracts;
@@ -17,6 +18,16 @@ public class AuthController : ControllerBase
     {
         this.auth = auth;
         this.environment = environment;
+    }
+
+    [HttpGet("csrf")]
+    [EndpointSummary("Получить CSRF-токен для запросов POST/PUT/PATCH/DELETE")]
+    [ProducesResponseType<CsrfTokenResponse>(StatusCodes.Status200OK)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public ActionResult<CsrfTokenResponse> GetCsrfToken([FromServices] IAntiforgery antiforgery)
+    {
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        return Ok(new CsrfTokenResponse { Token = tokens.RequestToken! });
     }
 
     [HttpPost("register")]
@@ -89,6 +100,7 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     [EndpointSummary("Выйти из аккаунта")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Logout()
     {
         var token = Request.Cookies[SessionCookieName];

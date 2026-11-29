@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Net;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using UnderEkat.Api.Application;
@@ -14,26 +17,42 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        builder.Services.AddControllers().AddJsonOptions(options =>
+        builder.Services.AddControllersWithViews(options =>
+        {
+            options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        }).AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.Converters.Add(
                 new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
         });
         builder.Services.AddOpenApi();
-        // builder.Services.Configure<ForwardedHeadersOptions>(options =>
-        // {
-        //     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        //     options.ForwardLimit = 1;
-        //     options.KnownIPNetworks.Clear();
-        //     options.KnownProxies.Clear();
-        //     options.KnownProxies.Add(IPAddress.Loopback);
-        // });
+        // https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0
+        builder.Services.AddAntiforgery(options =>
+        {
+            options.HeaderName = "X-CSRF-TOKEN";
+            options.Cookie.Name = "underekat_csrf";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.Cookie.Path = "/";
+            options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                ? CookieSecurePolicy.None
+                : CookieSecurePolicy.Always;
+        });
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = 1;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+            options.KnownProxies.Add(IPAddress.Loopback);
+            options.KnownProxies.Add(IPAddress.IPv6Loopback);
+        });
         builder.Services.AddCors(options =>
         {
             options.AddPolicy("LocalFrontend", policy =>
                 policy.WithOrigins("http://localhost:18080")
                     .WithMethods("GET", "POST")
-                    .WithHeaders("Content-Type")
+                    .WithHeaders("Content-Type", "X-CSRF-TOKEN")
                     .AllowCredentials());
         });
         builder.Services.AddDbContext<UnderEkatDbContext>(options =>
@@ -96,10 +115,33 @@ public class Program
             app.UseSwaggerUI(options =>
             {
                 options.SwaggerEndpoint("/openapi/v1.json", "UnderEkat API v1");
+                options.UseRequestInterceptor(
+                    """
+                    function (request) {
+                        const url = new URL(request.url, window.location.origin);
+                        const method = (request.method || "GET").toUpperCase();
+                        if (url.origin === window.location.origin &&
+                            url.pathname.startsWith("/api/v1/") &&
+                            ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+                            return fetch("/api/v1/auth/csrf", { credentials: "same-origin" })
+                                .then(response => {
+                                    if (!response.ok) {
+                                        throw new Error("Не удалось получить CSRF-токен");
+                                    }
+                                    return response.json();
+                                })
+                                .then(data => {
+                                    request.headers["X-CSRF-TOKEN"] = data.token;
+                                    return request;
+                                });
+                        }
+                        return request;
+                    }
+                    """);
             });
         }
 
-        // app.UseForwardedHeaders();
+        app.UseForwardedHeaders();
 
         if (app.Environment.IsDevelopment())
         {
