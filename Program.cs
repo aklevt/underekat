@@ -32,7 +32,9 @@ public class Program
         {
             options.AddPolicy("LocalFrontend", policy =>
                 policy.WithOrigins("http://localhost:18080")
-                    .WithMethods("GET"));
+                    .WithMethods("GET", "POST")
+                    .WithHeaders("Content-Type")
+                    .AllowCredentials());
         });
         builder.Services.AddDbContext<UnderEkatDbContext>(options =>
         {
@@ -45,7 +47,8 @@ public class Program
         builder.Services.AddScoped<PlaceImporter>();
         builder.Services.AddScoped<IUserRepository, EfUserRepository>();
         builder.Services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
-        builder.Services.AddScoped<RegistrationService>();
+        builder.Services.AddScoped<IUserSessionRepository, EfUserSessionRepository>();
+        builder.Services.AddScoped<AuthService>();
 
         var app = builder.Build();
 

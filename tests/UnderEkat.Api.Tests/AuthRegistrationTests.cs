@@ -5,14 +5,14 @@ using UnderEkat.Api.Domain.Entities;
 
 namespace UnderEkat.Api.Tests;
 
-public class RegistrationServiceTests
+public class AuthRegistrationTests
 {
     [Test]
     public async Task test_Register_SavesUser()
     {
         var users = new TestUserRepository();
         var hasher = new PasswordHasher<string>();
-        var service = new RegistrationService(users, hasher);
+        var service = new AuthService(users, new UnusedSessionRepository(), hasher);
         var password = "sample password";
 
         var user = await service.RegisterAsync("Username", password);
@@ -30,7 +30,7 @@ public class RegistrationServiceTests
     [Test]
     public async Task test_Register_SamePassword()
     {
-        var service = new RegistrationService(new TestUserRepository(), new PasswordHasher<string>());
+        var service = new AuthService(new TestUserRepository(), new UnusedSessionRepository(), new PasswordHasher<string>());
 
         var first = await service.RegisterAsync("username1", "sample password");
         var second = await service.RegisterAsync("username2", "sample password");
@@ -42,7 +42,7 @@ public class RegistrationServiceTests
     public void test_Register_LoginTaken()
     {
         var users = new TestUserRepository { ExistingLogin = "username" };
-        var service = new RegistrationService(users, new PasswordHasher<string>());
+        var service = new AuthService(users, new UnusedSessionRepository(), new PasswordHasher<string>());
 
         Assert.ThrowsAsync<LoginAlreadyTakenException>(() =>
             service.RegisterAsync("Username", "sample password"));
@@ -56,7 +56,7 @@ public class RegistrationServiceTests
     public void test_Register_InvalidLogin(string? login)
     {
         var users = new TestUserRepository();
-        var service = new RegistrationService(users, new PasswordHasher<string>());
+        var service = new AuthService(users, new UnusedSessionRepository(), new PasswordHasher<string>());
 
         Assert.ThrowsAsync<ArgumentException>(() =>
             service.RegisterAsync(login!, "sample password"));
@@ -72,7 +72,7 @@ public class RegistrationServiceTests
     public void test_Register_InvalidPassword(string? password)
     {
         var users = new TestUserRepository();
-        var service = new RegistrationService(users, new PasswordHasher<string>());
+        var service = new AuthService(users, new UnusedSessionRepository(), new PasswordHasher<string>());
 
         Assert.ThrowsAsync<ArgumentException>(() =>
             service.RegisterAsync("username", password!));
@@ -85,7 +85,7 @@ public class RegistrationServiceTests
     public void test_Register_PasswordTooLong()
     {
         var users = new TestUserRepository();
-        var service = new RegistrationService(users, new PasswordHasher<string>());
+        var service = new AuthService(users, new UnusedSessionRepository(), new PasswordHasher<string>());
 
         Assert.ThrowsAsync<ArgumentException>(() =>
             service.RegisterAsync("username", new string('a', 129)));
@@ -98,7 +98,7 @@ public class RegistrationServiceTests
     public async Task test_Register_PasswordLength(int length)
     {
         var users = new TestUserRepository();
-        var service = new RegistrationService(users, new PasswordHasher<string>());
+        var service = new AuthService(users, new UnusedSessionRepository(), new PasswordHasher<string>());
 
         await service.RegisterAsync("username", new string('a', length));
 
@@ -107,6 +107,10 @@ public class RegistrationServiceTests
 
     private class TestUserRepository : IUserRepository
     {
+        public Task<User?> FindByIdAsync(Guid id) => throw new NotSupportedException();
+
+        public Task<User?> FindByLoginAsync(string normalizedLogin) => Task.FromResult<User?>(null);
+
         public string? ExistingLogin { get; init; }
         public bool CheckedLogin { get; private set; }
         public User? SavedUser { get; private set; }
@@ -122,5 +126,14 @@ public class RegistrationServiceTests
             SavedUser = user;
             return Task.CompletedTask;
         }
+    }
+
+    private class UnusedSessionRepository : IUserSessionRepository
+    {
+        public Task SaveChangesAsync() => throw new NotSupportedException();
+
+        public Task<UserSession?> FindByTokenHashAsync(string tokenHash) => throw new NotSupportedException();
+
+        public Task AddAsync(UserSession session) => throw new NotSupportedException();
     }
 }

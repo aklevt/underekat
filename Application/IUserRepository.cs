@@ -8,5 +8,7 @@ namespace UnderEkat.Api.Application;
 public interface IUserRepository
 {
     Task<bool> ExistsAsync(string normalizedLogin);
+    Task<User?> FindByLoginAsync(string normalizedLogin);
+    Task<User?> FindByIdAsync(Guid id);
     Task AddAsync(User user);
 }

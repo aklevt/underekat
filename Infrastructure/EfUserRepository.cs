@@ -22,6 +22,16 @@ public class EfUserRepository : IUserRepository
         return db.Users.AnyAsync(user => user.NormalizedLogin == normalizedLogin);
     }
 
+    public Task<User?> FindByLoginAsync(string normalizedLogin)
+    {
+        return db.Users.SingleOrDefaultAsync(user => user.NormalizedLogin == normalizedLogin);
+    }
+
+    public Task<User?> FindByIdAsync(Guid id)
+    {
+        return db.Users.SingleOrDefaultAsync(user => user.Id == id);
+    }
+
     /// <summary>
     /// Сохраняет нового пользователя, если логин еще не занят
     /// </summary>
