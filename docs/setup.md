@@ -1,0 +1,48 @@
+# Первый запуск бэкенда
+
+Нужны Git, .NET SDK 10, Docker Engine и Docker Compose. Все команды выполняются из корня репозитория бэкенда
+
+## Подготовка
+
+Восстановить зависимости и инструменты:
+
+```bash
+dotnet restore UnderEkat.slnx
+dotnet tool restore
+```
+
+Создать локальный файл настроек Docker:
+
+```bash
+cp .env.example .env
+```
+
+В `.env` задать `POSTGRES_PASSWORD`
+
+## БД и подключение
+
+```bash
+docker compose up -d --wait
+```
+
+Сохранить строку подключения API. Вместо `POSTGRES_PASSWORD` подставить тот же пароль, что в `.env`:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=underekat;Username=underekat;Password=POSTGRES_PASSWORD" --project UnderEkat.Api.csproj
+```
+
+## Таблицы и данные
+
+Создать таблицы из готовых миграций:
+
+```bash
+dotnet ef database update --project UnderEkat.Api.csproj -- --environment Development
+```
+
+Загрузить места из файла:
+
+```bash
+dotnet run --project UnderEkat.Api.csproj --launch-profile http -- import data/import/places.json
+```
+
+Дальше - [локальный запуск](local-run.md). При обычном запуске подготовку повторять не нужно. Если в Git появились новые миграции, выполнить `dotnet ef database update` из блока выше
