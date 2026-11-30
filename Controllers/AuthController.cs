@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
 
 namespace UnderEkat.Api.Controllers;

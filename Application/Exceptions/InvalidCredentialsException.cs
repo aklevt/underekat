@@ -1,4 +1,4 @@
-namespace UnderEkat.Api.Application;
+namespace UnderEkat.Api.Application.Exceptions;
 
 public class InvalidCredentialsException : Exception
 {
