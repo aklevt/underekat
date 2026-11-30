@@ -107,3 +107,7 @@ Accept: application/json
 ### Некорректный id - 400
 GET {{host}}/api/v1/places/hello
 Accept: application/json
+
+### Подсказки тегов по началу названия
+GET {{host}}/api/v1/tags?prefix=ар&limit=5
+Accept: application/json

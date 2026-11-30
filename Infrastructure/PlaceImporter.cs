@@ -66,6 +66,7 @@ public class PlaceImporter
 
             var place = new Place(item.Id, authorId, item.Name, item.Description, item.Location,
                 item.Access, item.Guard, item.Address);
+            place.ChangeTags(authorId, item.Tags);
 
             foreach (var collectionId in item.CollectionIds)
             {

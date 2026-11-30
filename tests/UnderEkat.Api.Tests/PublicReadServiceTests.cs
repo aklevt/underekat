@@ -7,22 +7,76 @@ namespace UnderEkat.Api.Tests;
 
 public class PublicReadServiceTests
 {
+    /// <summary>
+    /// Проверяет поиск тегов по префиксу без учета регистра и порядок по числу мест
+    /// Подсказки учитывают каждое публичное неудаленное место один раз
+    /// </summary>
     [Test]
-    public async Task test_GetPlace_LastPublicCollection()
+    public async Task test_GetTags_PublicPlaces()
+    {
+        var owner = Guid.NewGuid();
+        var first = new Place(owner, "House", "", new Coordinates(56, 60));
+        var second = new Place(owner, "Tower", "", new Coordinates(56, 60));
+        var hidden = new Place(owner, "Bridge", "", new Coordinates(56, 60));
+        first.ChangeTags(owner, ["Art", "Archive"]);
+        second.ChangeTags(owner, ["ART", "River"]);
+        hidden.ChangeTags(owner, ["Area"]);
+
+        var collection = new Collection(owner, "Walk");
+        collection.AddPlace(owner, first.Id);
+        collection.AddPlace(owner, second.Id);
+        collection.ChangeVisibility(owner, true);
+        var other = new Collection(owner, "Buildings");
+        other.ChangeVisibility(owner, true);
+        other.AddPlace(owner, first.Id);
+        var source = new TestReadSource { Places = [first, second, hidden], Collections = [collection, other] };
+        var service = new PublicReadService(source);
+
+        var tags = await service.GetTagsAsync("aR", 10);
+        Assert.That(tags.Select(tag => tag.Name), Is.EqualTo(new[] { "Art", "Archive" }));
+        Assert.That(tags[0].Count, Is.EqualTo(2));
+        Assert.That(await service.GetTagsAsync(null, 1), Has.Length.EqualTo(1));
+
+        first.Delete(owner);
+        tags = await service.GetTagsAsync("ar", 10);
+        Assert.That(tags, Has.Length.EqualTo(1));
+        Assert.That(tags[0].Count, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Проверяет, что API скрывает закрытые и удаленные подборки
+    /// Место видно, пока оно входит хотя бы в одну действующую публичную подборку
+    /// </summary>
+    [Test]
+    public async Task test_GetPlace_CollectionVisibility()
     {
         var ownerId = Guid.NewGuid();
-        var place = new Place(ownerId, "House", "", new Coordinates(56, 60));
+        var place = new Place(ownerId, "House", "", new Coordinates(56, 60), address: "Main street, 1");
         var first = new Collection(ownerId, "Architecture");
         var second = new Collection(ownerId, "Walk");
         first.AddPlace(ownerId, place.Id);
         second.AddPlace(ownerId, place.Id);
-        first.ChangeVisibility(ownerId, true);
-        second.ChangeVisibility(ownerId, true);
         var source = new TestReadSource { Places = [place], Collections = [first, second] };
         var service = new PublicReadService(source);
 
-        first.ChangeVisibility(ownerId, false);
+        Assert.That(await service.GetCollectionsAsync(), Is.Empty);
+        Assert.That(await service.GetCollectionAsync(first.Id), Is.Null);
+        Assert.That(await service.GetPlaceAsync(place.Id), Is.Null);
+        Assert.That(await service.GetPlacesAsync(null), Is.Empty);
 
+        first.ChangeVisibility(ownerId, true);
+        second.ChangeVisibility(ownerId, true);
+
+        Assert.That(await service.GetCollectionsAsync(), Has.Length.EqualTo(2));
+        Assert.That(await service.GetCollectionAsync(first.Id), Is.Not.Null);
+        var response = await service.GetPlaceAsync(place.Id);
+        Assert.That(response?.Address, Is.EqualTo("Main street, 1"));
+
+        first.Delete(ownerId);
+
+        var collections = await service.GetCollectionsAsync();
+        Assert.That(collections.Select(collection => collection.Id), Is.EqualTo(new[] { second.Id }));
+        Assert.That(await service.GetCollectionAsync(first.Id), Is.Null);
         Assert.That(await service.GetPlaceAsync(place.Id), Is.Not.Null);
         Assert.That(await service.GetPlacesAsync(null), Has.Length.EqualTo(1));
 
@@ -32,41 +86,6 @@ public class PublicReadServiceTests
         Assert.That(await service.GetPlacesAsync(null), Is.Empty);
         Assert.That(await service.GetPlacesAsync("House"), Is.Empty);
         Assert.That(place.IsDeleted, Is.False);
-    }
-
-    [Test]
-    public async Task test_GetCollection_Private()
-    {
-        var collection = new Collection(Guid.NewGuid(), "Personal");
-        var source = new TestReadSource { Collections = [collection] };
-        var service = new PublicReadService(source);
-
-        Assert.That(await service.GetCollectionsAsync(), Is.Empty);
-        Assert.That(await service.GetCollectionAsync(collection.Id), Is.Null);
-    }
-
-    [Test]
-    public async Task test_GetCollection_Deleted()
-    {
-        var ownerId = Guid.NewGuid();
-        var place = new Place(ownerId, "House", "", new Coordinates(56, 60), address: "Main street, 1");
-        var collection = new Collection(ownerId, "Architecture");
-        collection.AddPlace(ownerId, place.Id);
-        collection.ChangeVisibility(ownerId, true);
-        var source = new TestReadSource { Places = [place], Collections = [collection] };
-        var service = new PublicReadService(source);
-
-        Assert.That(await service.GetCollectionsAsync(), Has.Length.EqualTo(1));
-        Assert.That(await service.GetCollectionAsync(collection.Id), Is.Not.Null);
-        Assert.That(await service.GetPlaceAsync(place.Id), Is.Not.Null);
-        Assert.That((await service.GetPlaceAsync(place.Id))!.Address, Is.EqualTo("Main street, 1"));
-
-        collection.Delete(ownerId);
-
-        Assert.That(await service.GetCollectionsAsync(), Is.Empty);
-        Assert.That(await service.GetCollectionAsync(collection.Id), Is.Null);
-        Assert.That(await service.GetPlaceAsync(place.Id), Is.Null);
-        Assert.That(await service.GetPlacesAsync(null), Is.Empty);
     }
 
     [Test]

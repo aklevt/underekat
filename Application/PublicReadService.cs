@@ -28,6 +28,31 @@ public class PublicReadService
             .ToArray();
     }
 
+    /// <summary>
+    /// Возвращает подсказки по числу публичных мест с каждым тегом
+    /// </summary>
+    public async Task<TagSuggestionResponse[]> GetTagsAsync(string? prefix, int limit)
+    {
+        var places = await source.GetPlacesAsync();
+        var collections = await source.GetCollectionsAsync();
+        var query = prefix?.Trim() ?? "";
+
+        var publicPlaces = places.Where(place => IsPlacePublic(place, collections));
+        var matchingTags = publicPlaces
+            .SelectMany(place => place.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
+            .Where(tag => tag.StartsWith(query, StringComparison.OrdinalIgnoreCase));
+
+        var suggestions = matchingTags
+            .GroupBy(tag => tag, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new TagSuggestionResponse(group.Key, group.Count()));
+
+        return suggestions
+            .OrderByDescending(tag => tag.Count)
+            .ThenBy(tag => tag.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(limit)
+            .ToArray();
+    }
+
     public async Task<PlaceResponse?> GetPlaceAsync(Guid id)
     {
         var places = await source.GetPlacesAsync([id]);

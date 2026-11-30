@@ -18,7 +18,7 @@ public class Place
     public Coordinates Location { get; private set; }
     public PlaceAccess Access { get; }
     public GuardStatus Guard { get; }
-    public IReadOnlyList<string> Tags { get; } = [];
+    public IReadOnlyList<string> Tags { get; private set; } = [];
     public bool IsDeleted { get; private set; }
 
     /// <summary>
@@ -94,18 +94,56 @@ public class Place
         string address
     )
     {
-        if (actorId != AuthorId)
-            throw new UnauthorizedAccessException("Изменять место может только автор");
-
-        if (IsDeleted)
-            throw new InvalidOperationException("Удаленное место нельзя изменять");
-
+        EnsureCanChange(actorId);
         ValidateDetails(name, description, location, address);
 
         Name = name.Trim();
         Description = description;
         Address = address.Trim();
         Location = location;
+    }
+
+    /// <summary>
+    /// Заменяет теги места от имени автора, сохраняя первое написание каждого тега
+    /// </summary>
+    public void ChangeTags(Guid actorId, IReadOnlyList<string> tags)
+    {
+        EnsureCanChange(actorId);
+
+        if (tags == null)
+            throw new ArgumentNullException(nameof(tags), "Не указаны теги места");
+
+        var names = new List<string>();
+        foreach (var tag in tags)
+        {
+            var value = tag?.Trim().TrimStart('#') ?? "";
+            var name = string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (name.Length == 0)
+                throw new ArgumentException("Название тега не может быть пустым", nameof(tags));
+
+            if (name.Length > 40)
+                throw new ArgumentException("Название тега должно содержать не более 40 символов", nameof(tags));
+
+            if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
+                names.Add(name);
+        }
+
+        if (names.Count > 12)
+            throw new ArgumentException("Место может содержать не более 12 тегов", nameof(tags));
+
+        Tags = names.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Проверяет право автора изменять существующее место
+    /// </summary>
+    private void EnsureCanChange(Guid actorId)
+    {
+        if (actorId != AuthorId)
+            throw new UnauthorizedAccessException("Изменять место может только автор");
+
+        if (IsDeleted)
+            throw new InvalidOperationException("Удаленное место нельзя изменять");
     }
 
     /// <summary>
