@@ -13,7 +13,8 @@ public class Program
 {
     public static async Task Main(string[] args)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var isImport = args.Length > 0 && args[0] == "import";
+        var builder = WebApplication.CreateBuilder(isImport ? [] : args);
 
         builder.Services.AddControllersWithViews().AddJsonOptions(options =>
         {
@@ -62,16 +63,19 @@ public class Program
             return;
         }
 
-        if (args.Length > 0 && args[0] == "import")
+        if (isImport)
         {
-            if (args.Length != 2)
+            var flags = args.Skip(2).ToArray();
+            if (args.Length < 2 || args[1].StartsWith("--", StringComparison.Ordinal)
+                || flags.Any(flag => flag != "--dry-run" && flag != "--upsert")
+                || flags.Distinct().Count() != flags.Length)
             {
-                Console.Error.WriteLine("Формат: import places.json");
+                Console.Error.WriteLine("Формат import places.json [--upsert] [--dry-run]");
                 Environment.ExitCode = 1;
                 return;
             }
 
-            await ImportPlacesAsync(app.Services, args[1]);
+            await ImportPlacesAsync(app.Services, args[1], flags.Contains("--dry-run"), flags.Contains("--upsert"));
 
             return;
         }
@@ -106,16 +110,26 @@ public class Program
     }
 
     /// <summary>
-    /// Импортирует места из файла и выводит возможные ошибки
+    /// Проверяет или импортирует места из файла и выводит результат
     /// </summary>
-    private static async Task ImportPlacesAsync(IServiceProvider services, string filePath)
+    private static async Task ImportPlacesAsync(IServiceProvider services, string filePath, bool dryRun, bool upsert)
     {
         await using var scope = services.CreateAsyncScope();
         try
         {
             var importer = scope.ServiceProvider.GetRequiredService<PlaceImporter>();
-            var added = await importer.ImportAsync(filePath);
-            Console.WriteLine($"Добавлено мест: {added}");
+            var result = await importer.ImportAsync(filePath, dryRun, upsert);
+            Console.WriteLine(dryRun ? $"К добавлению мест: {result.AddedPlaces}" : $"Добавлено мест: {result.AddedPlaces}");
+            Console.WriteLine(dryRun ? $"К добавлению подборок: {result.AddedCollections}" : $"Добавлено подборок: {result.AddedCollections}");
+            if (upsert)
+            {
+                Console.WriteLine(dryRun ? $"К обновлению мест: {result.UpdatedPlaces.Count}" : $"Обновлено мест: {result.UpdatedPlaces.Count}");
+                foreach (var place in result.UpdatedPlaces)
+                    Console.WriteLine($"- {place}");
+            }
+            Console.WriteLine(upsert ? $"Без изменений: {result.SkippedPlaces}" : $"Уже есть мест: {result.SkippedPlaces}");
+            if (dryRun)
+                Console.WriteLine("База данных не изменена");
         }
         catch (Exception exception)
         {

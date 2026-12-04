@@ -27,7 +27,7 @@ public class PlaceImportData
         public required Coordinates Location { get; init; }
         public required PlaceAccess Access { get; init; }
         public required GuardStatus Guard { get; init; }
-        public string[] Tags { get; init; } = [];
+        public string[]? Tags { get; init; }
         public required Guid[] CollectionIds { get; init; }
     }
 }
