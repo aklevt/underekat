@@ -1,6 +1,8 @@
 using System.Net;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using UnderEkat.Api.Controllers;
 
 namespace UnderEkat.Api.Configuration;
 
@@ -9,6 +11,10 @@ public static class SecurityExtensions
     public static IServiceCollection AddApiRequestSecurity(this IServiceCollection services,
         IHostEnvironment environment)
     {
+        // Подключает проверку сессии по cookie для запросов к API
+        services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthenticationHandler.SchemeName, _ => { });
+
         // https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0
         services.Configure<MvcOptions>(options =>
         {
@@ -16,7 +22,9 @@ public static class SecurityExtensions
         });
         services.AddAntiforgery(options =>
         {
+            // CSRF-токен принимается только из заголовка запроса
             options.HeaderName = "X-CSRF-TOKEN";
+            options.SuppressReadingTokenFromFormBody = true;
             options.Cookie.Name = "underekat_csrf";
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Lax;
@@ -38,8 +46,9 @@ public static class SecurityExtensions
         {
             options.AddPolicy("LocalFrontend", policy =>
                 policy.WithOrigins("http://localhost:18080")
-                    .WithMethods("GET", "POST")
+                    .WithMethods("GET", "POST", "DELETE")
                     .WithHeaders("Content-Type", "X-CSRF-TOKEN")
+                    .WithExposedHeaders(PlacePhotoController.CanEditPhotosHeader)
                     .AllowCredentials());
         });
 

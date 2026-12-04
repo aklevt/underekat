@@ -1,6 +1,7 @@
 @host = http://localhost:5245
 @login = http_test_user
 @password = LocalTestPassword123!
+@photoPlaceId = 66fb92a5-0a32-4fdd-a5e5-61ad7229e92f
 
 ### Получить CSRF-токен
 GET {{host}}/api/v1/auth/csrf
@@ -111,3 +112,31 @@ Accept: application/json
 ### Подсказки тегов по началу названия
 GET {{host}}/api/v1/tags?prefix=ар&limit=5
 Accept: application/json
+
+### Список фото публичной метки
+GET {{host}}/api/v1/places/{{photoPlaceId}}/photos
+
+### Получить CSRF-токен после входа
+GET {{host}}/api/v1/auth/csrf
+
+> {%
+    client.global.set("csrfToken", response.body.token);
+%}
+
+### Загрузить JPEG. Для официальной метки войти под Editor
+POST {{host}}/api/v1/places/{{photoPlaceId}}/photos
+Content-Type: application/octet-stream
+X-CSRF-TOKEN: {{csrfToken}}
+
+< ./artifacts/photo.jpg
+
+> {%
+    client.global.set("photoId", response.body.id);
+%}
+
+### Скачать фото
+GET {{host}}/api/v1/places/{{photoPlaceId}}/photos/{{photoId}}
+
+### Удалить фото
+DELETE {{host}}/api/v1/places/{{photoPlaceId}}/photos/{{photoId}}
+X-CSRF-TOKEN: {{csrfToken}}

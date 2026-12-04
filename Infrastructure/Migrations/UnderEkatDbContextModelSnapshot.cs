@@ -100,6 +100,53 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("places", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.PlacePhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("content_hash");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("PlaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("place_id");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<Guid?>("UploadedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UploadedById");
+
+                    b.HasIndex("PlaceId", "ContentHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_place_photos_place_id_content_hash");
+
+                    b.ToTable("place_photos", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -126,6 +173,14 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("User")
+                        .HasColumnName("role");
 
                     b.HasKey("Id");
 
@@ -229,6 +284,20 @@ namespace UnderEkat.Api.Infrastructure.Migrations
 
                     b.Navigation("Location")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.PlacePhoto", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedById")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.UserSession", b =>

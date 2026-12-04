@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using UnderEkat.Api.Domain.Entities;
+using UnderEkat.Api.Domain.Enums;
 
 namespace UnderEkat.Api.Infrastructure;
 
@@ -10,11 +11,13 @@ namespace UnderEkat.Api.Infrastructure;
 public class UnderEkatDbContext : DbContext
 {
     public const string UniqueLoginIndexName = "IX_users_normalized_login";
+    public const string UniquePhotoIndexName = "IX_place_photos_place_id_content_hash";
 
     public DbSet<Place> Places => Set<Place>();
     public DbSet<Collection> Collections => Set<Collection>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
+    public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
 
     public UnderEkatDbContext(DbContextOptions<UnderEkatDbContext> options)
         : base(options)
@@ -30,6 +33,7 @@ public class UnderEkatDbContext : DbContext
         ConfigureCollections(modelBuilder);
         ConfigureUsers(modelBuilder);
         ConfigureSessions(modelBuilder);
+        ConfigurePlacePhotos(modelBuilder);
     }
 
     /// <summary>
@@ -45,8 +49,26 @@ public class UnderEkatDbContext : DbContext
         user.Property(u => u.Login).HasColumnName("login").HasMaxLength(30).IsRequired();
         user.Property(u => u.NormalizedLogin).HasColumnName("normalized_login").HasMaxLength(30).IsRequired();
         user.Property(u => u.PasswordHash).HasColumnName("password_hash").IsRequired();
+        user.Property(u => u.Role).HasColumnName("role").HasConversion<string>().HasMaxLength(16).HasDefaultValue(UserRole.User);
         user.Property(u => u.CreatedAt).HasColumnName("created_at");
         user.HasIndex(u => u.NormalizedLogin).IsUnique().HasDatabaseName(UniqueLoginIndexName);
+    }
+
+    private static void ConfigurePlacePhotos(ModelBuilder modelBuilder)
+    {
+        var photo = modelBuilder.Entity<PlacePhoto>();
+        photo.ToTable("place_photos");
+        photo.HasKey(p => p.Id);
+        photo.Property(p => p.Id).HasColumnName("id").ValueGeneratedNever();
+        photo.Property(p => p.PlaceId).HasColumnName("place_id");
+        photo.Property(p => p.StorageKey).HasColumnName("storage_key").HasMaxLength(100);
+        photo.Property(p => p.ContentHash).HasColumnName("content_hash").HasMaxLength(64);
+        photo.Property(p => p.ContentType).HasColumnName("content_type").HasMaxLength(16);
+        photo.Property(p => p.UploadedById).HasColumnName("uploaded_by_id");
+        photo.Property(p => p.CreatedAt).HasColumnName("created_at");
+        photo.HasIndex(p => new { p.PlaceId, p.ContentHash }).IsUnique().HasDatabaseName(UniquePhotoIndexName);
+        photo.HasOne<Place>().WithMany().HasForeignKey(p => p.PlaceId).OnDelete(DeleteBehavior.Restrict);
+        photo.HasOne<User>().WithMany().HasForeignKey(p => p.UploadedById).OnDelete(DeleteBehavior.SetNull);
     }
 
     /// <summary>

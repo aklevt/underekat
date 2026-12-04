@@ -14,7 +14,8 @@ public class Program
     public static async Task Main(string[] args)
     {
         var isImport = args.Length > 0 && args[0] == "import";
-        var builder = WebApplication.CreateBuilder(isImport ? [] : args);
+        var isPhotoImport = args.Length > 0 && args[0] == "import-photos";
+        var builder = WebApplication.CreateBuilder(isImport || isPhotoImport ? [] : args);
 
         builder.Services.AddControllersWithViews().AddJsonOptions(options =>
         {
@@ -32,6 +33,8 @@ public class Program
         builder.Services.AddScoped<IPlaceReadSource, EfPlaceReadSource>();
         builder.Services.AddScoped<PublicReadService>();
         builder.Services.AddScoped<PlaceImporter>();
+        builder.Services.AddScoped<PlacePhotoService>();
+        builder.Services.AddScoped<PlacePhotoImporter>();
         builder.Services.AddScoped<IUserRepository, EfUserRepository>();
         builder.Services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
         builder.Services.AddScoped<IUserSessionRepository, EfUserSessionRepository>();
@@ -80,6 +83,20 @@ public class Program
             return;
         }
 
+        if (isPhotoImport)
+        {
+            if (args.Length < 2 || args.Length > 3 || args[1].StartsWith("--", StringComparison.Ordinal)
+                || (args.Length == 3 && args[2] != "--dry-run"))
+            {
+                Console.Error.WriteLine("Формат import-photos каталог [--dry-run]");
+                Environment.ExitCode = 1;
+                return;
+            }
+
+            await ImportPhotosAsync(app.Services, args[1], args.Length == 3);
+            return;
+        }
+
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
@@ -102,11 +119,28 @@ public class Program
 
         app.UseCors("LocalFrontend");
 
+        app.UseAuthentication();
         app.UseAuthorization();
 
         app.MapControllers();
 
         app.Run();
+    }
+
+    private static async Task ImportPhotosAsync(IServiceProvider services, string directory, bool dryRun)
+    {
+        await using var scope = services.CreateAsyncScope();
+        try
+        {
+            var importer = scope.ServiceProvider.GetRequiredService<PlacePhotoImporter>();
+            var errors = await importer.ImportAsync(directory, dryRun, CancellationToken.None);
+            Environment.ExitCode = errors == 0 ? 0 : 1;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NpgsqlException or DbUpdateException)
+        {
+            Console.Error.WriteLine($"Не удалось завершить импорт фото: {exception.Message}");
+            Environment.ExitCode = 1;
+        }
     }
 
     /// <summary>

@@ -1,3 +1,5 @@
+using UnderEkat.Api.Domain.Enums;
+
 namespace UnderEkat.Api.Domain.Entities;
 
 public class User
@@ -11,6 +13,7 @@ public class User
     public string NormalizedLogin { get; }
 
     public string PasswordHash { get; }
+    public UserRole Role { get; private set; }
     public DateTime CreatedAt { get; }
 
     /// <summary>

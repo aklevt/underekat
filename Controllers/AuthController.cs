@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using UnderEkat.Api.Application;
 using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
+using UnderEkat.Api.Configuration;
 
 namespace UnderEkat.Api.Controllers;
 
@@ -10,8 +11,6 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/auth")]
 public class AuthController : ControllerBase
 {
-    private const string SessionCookieName = "underekat_session";
-
     private readonly AuthService auth;
     private readonly IHostEnvironment environment;
 
@@ -66,7 +65,7 @@ public class AuthController : ControllerBase
         try
         {
             var result = await auth.LoginAsync(request.Login, request.Password);
-            Response.Cookies.Append(SessionCookieName, result.Token, new CookieOptions
+            Response.Cookies.Append(SessionAuthenticationHandler.CookieName, result.Token, new CookieOptions
             {
                 HttpOnly = true,
                 Secure = !environment.IsDevelopment(),
@@ -85,17 +84,17 @@ public class AuthController : ControllerBase
 
     [HttpGet("me")]
     [EndpointSummary("Получить текущего пользователя")]
-    [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<ActionResult<UserResponse>> GetCurrentUser()
+    public async Task<ActionResult<CurrentUserResponse>> GetCurrentUser()
     {
-        var token = Request.Cookies[SessionCookieName];
+        var token = Request.Cookies[SessionAuthenticationHandler.CookieName];
         var user = await auth.GetCurrentUserAsync(token);
         if (user == null)
             return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Нет действующей сессии");
 
-        return Ok(new UserResponse { Id = user.Id, Login = user.Login });
+        return Ok(new CurrentUserResponse { Id = user.Id, Login = user.Login, Role = user.Role });
     }
 
     [HttpPost("logout")]
@@ -104,10 +103,10 @@ public class AuthController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Logout()
     {
-        var token = Request.Cookies[SessionCookieName];
+        var token = Request.Cookies[SessionAuthenticationHandler.CookieName];
         await auth.LogoutAsync(token);
 
-        Response.Cookies.Delete(SessionCookieName, new CookieOptions
+        Response.Cookies.Delete(SessionAuthenticationHandler.CookieName, new CookieOptions
         {
             HttpOnly = true,
             Secure = !environment.IsDevelopment(),
