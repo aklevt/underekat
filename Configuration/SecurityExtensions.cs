@@ -46,7 +46,7 @@ public static class SecurityExtensions
         {
             options.AddPolicy("LocalFrontend", policy =>
                 policy.WithOrigins("http://localhost:18080")
-                    .WithMethods("GET", "POST", "DELETE")
+                    .WithMethods("GET", "POST", "PATCH", "DELETE")
                     .WithHeaders("Content-Type", "X-CSRF-TOKEN")
                     .WithExposedHeaders(PlacePhotoController.CanEditPhotosHeader)
                     .AllowCredentials());

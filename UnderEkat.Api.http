@@ -115,28 +115,3 @@ Accept: application/json
 
 ### Список фото публичной метки
 GET {{host}}/api/v1/places/{{photoPlaceId}}/photos
-
-### Получить CSRF-токен после входа
-GET {{host}}/api/v1/auth/csrf
-
-> {%
-    client.global.set("csrfToken", response.body.token);
-%}
-
-### Загрузить JPEG. Для официальной метки войти под Editor
-POST {{host}}/api/v1/places/{{photoPlaceId}}/photos
-Content-Type: application/octet-stream
-X-CSRF-TOKEN: {{csrfToken}}
-
-< ./artifacts/photo.jpg
-
-> {%
-    client.global.set("photoId", response.body.id);
-%}
-
-### Скачать фото
-GET {{host}}/api/v1/places/{{photoPlaceId}}/photos/{{photoId}}
-
-### Удалить фото
-DELETE {{host}}/api/v1/places/{{photoPlaceId}}/photos/{{photoId}}
-X-CSRF-TOKEN: {{csrfToken}}

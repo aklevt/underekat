@@ -129,7 +129,7 @@ public class PublicReadService
         };
     }
 
-    private static PlaceResponse ToResponse(Place place)
+    internal static PlaceResponse ToResponse(Place place)
     {
         return new PlaceResponse
         {
@@ -141,7 +141,8 @@ public class PublicReadService
             Longitude = place.Location.Longitude,
             Access = place.Access,
             Guard = place.Guard,
-            Tags = place.Tags.ToArray()
+            Tags = place.Tags.ToArray(),
+            IsOfficial = place.AuthorId == SystemUsers.UnderEkatId
         };
     }
 }

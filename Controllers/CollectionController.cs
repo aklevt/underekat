@@ -1,26 +1,36 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using UnderEkat.Api.Application;
 using UnderEkat.Api.Contracts;
+using UnderEkat.Api.Domain.Entities;
+using UnderEkat.Api.Domain.Enums;
+using UnderEkat.Api.Infrastructure;
 
 namespace UnderEkat.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/collections")]
-public class CollectionController : ControllerBase
+public class CollectionController(PublicReadService readService, UnderEkatDbContext db) : ControllerBase
 {
-    private readonly PublicReadService readService;
-
-    public CollectionController(PublicReadService readService)
-    {
-        this.readService = readService;
-    }
-
     [HttpGet]
     [EndpointSummary("Получить публичные подборки")]
     [ProducesResponseType<CollectionSummaryResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CollectionSummaryResponse[]>> GetAll()
     {
         return Ok(await readService.GetCollectionsAsync());
+    }
+
+    [Authorize(Roles = nameof(UserRole.Editor))]
+    [HttpGet("official")]
+    [EndpointSummary("Получить список публичных подборок UnderEkat для новой метки")]
+    public async Task<CollectionSummaryResponse[]> GetOfficial(CancellationToken cancellationToken)
+    {
+        return await db.Collections
+            .Where(c => c.OwnerId == SystemUsers.UnderEkatId && c.IsPublic && !c.IsDeleted)
+            .OrderBy(c => c.Name)
+            .Select(c => new CollectionSummaryResponse { Id = c.Id, Name = c.Name })
+            .ToArrayAsync(cancellationToken);
     }
 
     [HttpGet("{id}", Name = nameof(GetCollection))]

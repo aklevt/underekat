@@ -7,6 +7,24 @@ namespace UnderEkat.Api.Tests;
 
 public class PublicReadServiceTests
 {
+    [Test]
+    public async Task test_GetPlaces_OfficialAuthor()
+    {
+        var editorId = Guid.NewGuid();
+        var officialPlace = new Place(SystemUsers.UnderEkatId, "House", "", new Coordinates(56, 60));
+        var userPlace = new Place(editorId, "Tower", "", new Coordinates(56, 60));
+        var collection = new Collection(editorId, "Walk");
+        collection.AddPlace(editorId, officialPlace.Id);
+        collection.AddPlace(editorId, userPlace.Id);
+        collection.ChangeVisibility(editorId, true);
+        var source = new TestReadSource { Places = [officialPlace, userPlace], Collections = [collection] };
+        var service = new PublicReadService(source);
+
+        var places = await service.GetPlacesAsync(null);
+
+        Assert.That(places.Where(place => place.IsOfficial).Select(place => place.Id), Is.EqualTo(new[] { officialPlace.Id }));
+    }
+
     /// <summary>
     /// Проверяет поиск тегов по префиксу без учета регистра и порядок по числу мест
     /// Подсказки учитывают каждое публичное неудаленное место один раз
