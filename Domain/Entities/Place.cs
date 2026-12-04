@@ -7,6 +7,7 @@ public class Place
 {
     public Guid Id { get; }
     public Guid AuthorId { get; }
+    public DateTime? CreatedAt { get; }
     public string Name { get; private set; }
     public string Description { get; private set; }
 
@@ -69,6 +70,7 @@ public class Place
 
         Id = id;
         AuthorId = authorId;
+        CreatedAt = DateTime.UtcNow;
         Name = name.Trim();
         Description = description;
         Address = address.Trim();

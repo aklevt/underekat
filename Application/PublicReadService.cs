@@ -142,7 +142,8 @@ public class PublicReadService
             Access = place.Access,
             Guard = place.Guard,
             Tags = place.Tags.ToArray(),
-            IsOfficial = place.AuthorId == SystemUsers.UnderEkatId
+            IsOfficial = place.AuthorId == SystemUsers.UnderEkatId,
+            CreatedAt = place.CreatedAt
         };
     }
 }

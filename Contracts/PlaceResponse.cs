@@ -17,4 +17,5 @@ public class PlaceResponse
     public GuardStatus Guard { get; set; }
     public string[] Tags { get; set; } = [];
     public bool IsOfficial { get; set; }
+    public DateTime? CreatedAt { get; set; }
 }

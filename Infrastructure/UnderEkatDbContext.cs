@@ -103,6 +103,7 @@ public class UnderEkatDbContext : DbContext
         place.HasKey(p => p.Id);
         place.Property(p => p.Id).HasColumnName("id").ValueGeneratedNever();
         place.Property(p => p.AuthorId).HasColumnName("author_id");
+        place.Property(p => p.CreatedAt).HasColumnName("created_at");
         place.Property(p => p.Name).HasColumnName("name").HasMaxLength(65);
         place.Property(p => p.Description).HasColumnName("description").HasMaxLength(1000);
         place.Property(p => p.Address).HasColumnName("address");
