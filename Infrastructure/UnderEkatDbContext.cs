@@ -134,6 +134,9 @@ public class UnderEkatDbContext : DbContext
         collection.Property(c => c.Id).HasColumnName("id").ValueGeneratedNever();
         collection.Property(c => c.OwnerId).HasColumnName("owner_id");
         collection.Property(c => c.Name).HasColumnName("name").HasMaxLength(55);
+        collection.Property(c => c.Description).HasColumnName("description").HasMaxLength(200);
+        collection.Property(c => c.Icon).HasColumnName("icon").HasMaxLength(16);
+        collection.Property(c => c.Tint).HasColumnName("tint").HasMaxLength(7);
         collection.Property(c => c.IsPublic).HasColumnName("is_public");
         collection.Property(c => c.IsDeleted).HasColumnName("is_deleted");
 

@@ -70,12 +70,20 @@ public class PublicReadService
         var collections = await source.GetCollectionsAsync();
         return collections
             .Where(collection => collection.IsPublic && !collection.IsDeleted)
-            .Select(collection => new CollectionSummaryResponse
-            {
-                Id = collection.Id,
-                Name = collection.Name
-            })
+            .Select(ToCollectionSummary)
             .ToArray();
+    }
+
+    internal static CollectionSummaryResponse ToCollectionSummary(Collection collection)
+    {
+        return new CollectionSummaryResponse
+        {
+            Id = collection.Id,
+            Name = collection.Name,
+            Description = collection.Description,
+            Icon = collection.Icon,
+            Tint = collection.Tint
+        };
     }
 
     public async Task<CollectionResponse?> GetCollectionAsync(Guid id)
@@ -93,6 +101,9 @@ public class PublicReadService
         {
             Id = collection.Id,
             Name = collection.Name,
+            Description = collection.Description,
+            Icon = collection.Icon,
+            Tint = collection.Tint,
             Places = collection.PlaceIds.Select(placeId => ToCollectionPlace(placeId, places)).ToArray()
         };
     }

@@ -11,6 +11,9 @@ public class Collection
     public Guid Id { get; }
     public Guid OwnerId { get; }
     public string Name { get; }
+    public string Description { get; private set; } = "";
+    public string Icon { get; private set; } = "📍";
+    public string? Tint { get; private set; }
     public bool IsPublic { get; private set; }
     public bool IsDeleted { get; private set; }
     public IReadOnlyList<CollectionPlaceLink> PlaceLinks { get; }
@@ -44,6 +47,26 @@ public class Collection
         OwnerId = ownerId;
         Name = name.Trim();
         PlaceLinks = placeLinks.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Сохраняет переданные поля оформления подборки
+    /// </summary>
+    public void ChangeAppearance(Guid actorId, string? description, string? icon, string? tint)
+    {
+        EnsureCanChange(actorId);
+        description = description?.Trim();
+        icon = icon?.Trim();
+        if (description?.Length > 200)
+            throw new ArgumentException("Описание подборки должно содержать не более 200 символов", nameof(description));
+        if (icon is not null && icon.Length is 0 or > 16)
+            throw new ArgumentException("Некорректная иконка подборки", nameof(icon));
+        if (tint is not null && (tint.Length != 7 || tint[0] != '#' || !tint.Skip(1).All(Uri.IsHexDigit)))
+            throw new ArgumentException("Некорректный формат цвета подборки", nameof(tint));
+
+        Description = description ?? Description;
+        Icon = icon ?? Icon;
+        Tint = tint ?? Tint;
     }
 
     /// <summary>

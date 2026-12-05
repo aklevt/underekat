@@ -29,7 +29,14 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
         return await db.Collections
             .Where(c => c.OwnerId == SystemUsers.UnderEkatId && c.IsPublic && !c.IsDeleted)
             .OrderBy(c => c.Name)
-            .Select(c => new CollectionSummaryResponse { Id = c.Id, Name = c.Name })
+            .Select(c => new CollectionSummaryResponse
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Description = c.Description,
+                Icon = c.Icon,
+                Tint = c.Tint
+            })
             .ToArrayAsync(cancellationToken);
     }
 
