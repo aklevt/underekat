@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using NUnit.Framework;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Domain.Entities;
 
 namespace UnderEkat.Api.Tests;

@@ -7,6 +7,7 @@ public class Place
 {
     public Guid Id { get; }
     public Guid AuthorId { get; }
+    public DateTime? CreatedAt { get; }
     public string Name { get; private set; }
     public string Description { get; private set; }
 
@@ -16,9 +17,20 @@ public class Place
     public string Address { get; private set; }
 
     public Coordinates Location { get; private set; }
-    public PlaceAccess Access { get; }
-    public GuardStatus Guard { get; }
-    public IReadOnlyList<string> Tags { get; } = [];
+    public PlaceAccess Access { get; private set; }
+    public GuardStatus Guard { get; private set; }
+    public IReadOnlyList<string> Tags { get; private set; } = [];
+    public bool IsPublished { get; private set; }
+
+    /// <summary>
+    /// Публикует метку независимо от дальнейшего доступа к подборке
+    /// </summary>
+    internal void Publish(Guid actorId)
+    {
+        EnsureCanChange(actorId);
+        IsPublished = true;
+    }
+
     public bool IsDeleted { get; private set; }
 
     /// <summary>
@@ -65,15 +77,11 @@ public class Place
             throw new ArgumentException("Не указан автор места", nameof(authorId));
 
         ValidateDetails(name, description, location, address);
-
-        if (!Enum.IsDefined(access))
-            throw new ArgumentException("Неизвестное значение доступности места", nameof(access));
-
-        if (!Enum.IsDefined(guard))
-            throw new ArgumentException("Неизвестное значение охраняемости места", nameof(guard));
+        ValidateAccess(access, guard);
 
         Id = id;
         AuthorId = authorId;
+        CreatedAt = DateTime.UtcNow;
         Name = name.Trim();
         Description = description;
         Address = address.Trim();
@@ -94,18 +102,68 @@ public class Place
         string address
     )
     {
-        if (actorId != AuthorId)
-            throw new UnauthorizedAccessException("Изменять место может только автор");
-
-        if (IsDeleted)
-            throw new InvalidOperationException("Удаленное место нельзя изменять");
-
+        EnsureCanChange(actorId);
         ValidateDetails(name, description, location, address);
 
         Name = name.Trim();
         Description = description;
         Address = address.Trim();
         Location = location;
+    }
+
+    /// <summary>
+    /// Изменяет доступность и охраняемость места от имени автора
+    /// </summary>
+    public void ChangeAccess(Guid actorId, PlaceAccess access, GuardStatus guard)
+    {
+        EnsureCanChange(actorId);
+        ValidateAccess(access, guard);
+
+        Access = access;
+        Guard = guard;
+    }
+
+    /// <summary>
+    /// Заменяет теги места от имени автора, сохраняя первое написание каждого тега
+    /// </summary>
+    public void ChangeTags(Guid actorId, IReadOnlyList<string> tags)
+    {
+        EnsureCanChange(actorId);
+
+        if (tags == null)
+            throw new ArgumentNullException(nameof(tags), "Не указаны теги места");
+
+        var names = new List<string>();
+        foreach (var tag in tags)
+        {
+            var value = tag?.Trim().TrimStart('#') ?? "";
+            var name = string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (name.Length == 0)
+                throw new ArgumentException("Название тега не может быть пустым", nameof(tags));
+
+            if (name.Length > 40)
+                throw new ArgumentException("Название тега должно содержать не более 40 символов", nameof(tags));
+
+            if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
+                names.Add(name);
+        }
+
+        if (names.Count > 12)
+            throw new ArgumentException("Место может содержать не более 12 тегов", nameof(tags));
+
+        Tags = names.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Проверяет право автора изменять существующее место
+    /// </summary>
+    private void EnsureCanChange(Guid actorId)
+    {
+        if (actorId != AuthorId)
+            throw new UnauthorizedAccessException("Изменять место может только автор");
+
+        if (IsDeleted)
+            throw new InvalidOperationException("Удаленное место нельзя изменять");
     }
 
     /// <summary>
@@ -118,6 +176,15 @@ public class Place
             throw new UnauthorizedAccessException("Удалять место может только автор");
 
         IsDeleted = true;
+    }
+
+    private static void ValidateAccess(PlaceAccess access, GuardStatus guard)
+    {
+        if (!Enum.IsDefined(access))
+            throw new ArgumentException("Неизвестное значение доступности места", nameof(access));
+
+        if (!Enum.IsDefined(guard))
+            throw new ArgumentException("Неизвестное значение охраняемости места", nameof(guard));
     }
 
     private static void ValidateDetails(

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Controllers;
 using UnderEkat.Api.Domain.Entities;

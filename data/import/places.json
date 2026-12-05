@@ -38,6 +38,7 @@
       },
       "access": "exterior_only",
       "guard": "not_guarded",
+      "tags": ["архитектура"],
       "collectionIds": [
         "fd53334f-634a-4cd9-b068-0970bf709057"
       ]
@@ -53,6 +54,7 @@
       },
       "access": "by_appointment",
       "guard": "not_guarded",
+      "tags": ["архитектура", "креативные кластеры"],
       "collectionIds": [
         "fd53334f-634a-4cd9-b068-0970bf709057",
         "e139fac5-8982-4422-8fd5-057c5d1df87d"
@@ -69,6 +71,7 @@
       },
       "access": "by_appointment",
       "guard": "guarded",
+      "tags": ["архитектура", "креативные кластеры", "заводы"],
       "collectionIds": [
         "fd53334f-634a-4cd9-b068-0970bf709057",
         "e139fac5-8982-4422-8fd5-057c5d1df87d",
@@ -86,6 +89,7 @@
       },
       "access": "by_appointment",
       "guard": "guarded",
+      "tags": ["архитектура", "креативные кластеры"],
       "collectionIds": [
         "fd53334f-634a-4cd9-b068-0970bf709057",
         "e139fac5-8982-4422-8fd5-057c5d1df87d"
@@ -102,6 +106,7 @@
       },
       "access": "by_appointment",
       "guard": "guarded",
+      "tags": ["креативные кластеры"],
       "collectionIds": [
         "e139fac5-8982-4422-8fd5-057c5d1df87d"
       ]
@@ -117,6 +122,7 @@
       },
       "access": "by_appointment",
       "guard": "guarded",
+      "tags": ["креативные кластеры", "заводы"],
       "collectionIds": [
         "e139fac5-8982-4422-8fd5-057c5d1df87d",
         "3adfc57a-6bde-4635-9f84-23c06884882e"
@@ -133,6 +139,7 @@
       },
       "access": "exterior_only",
       "guard": "guarded",
+      "tags": ["архитектура", "сады"],
       "collectionIds": [
         "fd53334f-634a-4cd9-b068-0970bf709057",
         "fea90714-bd52-4f53-8a4c-032ae4be6f66"
@@ -149,6 +156,7 @@
       },
       "access": "open",
       "guard": "not_guarded",
+      "tags": [],
       "collectionIds": [
         "27bdff80-4a63-487b-8650-509e9e128cc0"
       ]

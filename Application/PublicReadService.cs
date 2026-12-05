@@ -18,11 +18,9 @@ public class PublicReadService
     public async Task<PlaceResponse[]> GetPlacesAsync(string? search)
     {
         var query = search?.Trim() ?? "";
-        var places = await source.GetPlacesAsync();
-        var collections = await source.GetCollectionsAsync();
+        var places = await GetHomePlacesAsync();
 
         return places
-            .Where(place => IsPlacePublic(place, collections))
             .Where(place => place.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
             .Select(ToResponse)
             .ToArray();
@@ -33,24 +31,33 @@ public class PublicReadService
         var places = await source.GetPlacesAsync([id]);
         var place = places.FirstOrDefault();
 
-        if (place == null || place.IsDeleted)
+        if (place == null || place.IsDeleted || !place.IsPublished)
             return null;
 
-        var collections = await source.GetCollectionsAsync();
-        return IsPlacePublic(place, collections) ? ToResponse(place) : null;
+        return ToResponse(place);
     }
 
-    public async Task<CollectionSummaryResponse[]> GetCollectionsAsync()
+    public async Task<CollectionSummaryResponse[]> GetHomeCollectionsAsync()
     {
         var collections = await source.GetCollectionsAsync();
         return collections
-            .Where(collection => collection.IsPublic && !collection.IsDeleted)
-            .Select(collection => new CollectionSummaryResponse
-            {
-                Id = collection.Id,
-                Name = collection.Name
-            })
+            .Where(collection => collection.IsFeatured
+                && collection.IsPublic && !collection.IsDeleted)
+            .Select(ToCollectionSummary)
             .ToArray();
+    }
+
+    internal static CollectionSummaryResponse ToCollectionSummary(Collection collection)
+    {
+        return new CollectionSummaryResponse
+        {
+            Id = collection.Id,
+            Name = collection.Name,
+            Description = collection.Description,
+            Icon = collection.Icon,
+            Tint = collection.Tint,
+            IsPublic = collection.IsPublic
+        };
     }
 
     public async Task<CollectionResponse?> GetCollectionAsync(Guid id)
@@ -62,38 +69,62 @@ public class PublicReadService
         if (collection == null)
             return null;
 
-        var places = await source.GetPlacesAsync(collection.PlaceIds);
+        return await ToCollectionResponseAsync(collection);
+    }
+
+    /// <summary>
+    /// Собирает карточку подборки после проверки доступа
+    /// </summary>
+    internal async Task<CollectionResponse> ToCollectionResponseAsync(Collection collection, Guid? readerId = null)
+    {
+        var places = (await source.GetPlacesAsync(collection.PlaceIds)).ToDictionary(place => place.Id);
 
         return new CollectionResponse
         {
             Id = collection.Id,
             Name = collection.Name,
-            Places = collection.PlaceIds.Select(placeId => ToCollectionPlace(placeId, places)).ToArray()
+            Description = collection.Description,
+            Icon = collection.Icon,
+            Tint = collection.Tint,
+            IsPublic = collection.IsPublic,
+            Places = collection.PlaceIds.Select(placeId =>
+                ToCollectionPlace(placeId, places.GetValueOrDefault(placeId), readerId)).ToArray()
         };
     }
 
     /// <summary>
-    /// Проверяет, что место не удалено и входит хотя бы в одну публичную подборку
+    /// Загружает опубликованные метки подборок с главной
     /// </summary>
-    private static bool IsPlacePublic(Place place, IReadOnlyList<Collection> collections)
+    private async Task<Place[]> GetHomePlacesAsync()
     {
-        return !place.IsDeleted && collections.Any(collection =>
-            collection.IsPublic && !collection.IsDeleted && collection.PlaceIds.Contains(place.Id));
+        var collections = await source.GetCollectionsAsync();
+        var ids = collections.Where(c => c.IsFeatured && c.IsPublic && !c.IsDeleted)
+            .SelectMany(c => c.PlaceIds).Distinct().ToArray();
+        var places = await source.GetPlacesAsync(ids);
+        return places.Where(p => p.IsPublished && !p.IsDeleted).ToArray();
     }
 
     /// <summary>
-    /// Возвращает место подборки или заглушку без подробностей для удаленной ссылки
+    /// Возвращает место подборки или заглушку без подробностей
     /// </summary>
-    private static CollectionPlaceResponse ToCollectionPlace(Guid placeId, IReadOnlyList<Place> places)
+    private static CollectionPlaceResponse ToCollectionPlace(
+        Guid placeId, Place? place, Guid? readerId)
     {
-        var place = places.FirstOrDefault(place => place.Id == placeId);
-
         if (place == null || place.IsDeleted)
         {
             return new CollectionPlaceResponse
             {
                 Id = placeId,
                 IsDeleted = true
+            };
+        }
+
+        if (place.AuthorId != readerId && !place.IsPublished)
+        {
+            return new CollectionPlaceResponse
+            {
+                Id = placeId,
+                IsUnavailable = true
             };
         }
 
@@ -104,7 +135,7 @@ public class PublicReadService
         };
     }
 
-    private static PlaceResponse ToResponse(Place place)
+    internal static PlaceResponse ToResponse(Place place)
     {
         return new PlaceResponse
         {
@@ -116,7 +147,10 @@ public class PublicReadService
             Longitude = place.Location.Longitude,
             Access = place.Access,
             Guard = place.Guard,
-            Tags = place.Tags.ToArray()
+            Tags = place.Tags.ToArray(),
+            IsPublished = place.IsPublished,
+            IsOfficial = place.AuthorId == SystemUsers.UnderEkatId,
+            CreatedAt = place.CreatedAt
         };
     }
 }

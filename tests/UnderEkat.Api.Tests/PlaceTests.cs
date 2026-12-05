@@ -6,6 +6,22 @@ namespace UnderEkat.Api.Tests;
 
 public class PlaceTests
 {
+    [Test]
+    public void test_ChangeTags_Author()
+    {
+        var owner = Guid.NewGuid();
+        var place = new Place(owner, "House", "", new Coordinates(56, 60));
+
+        place.ChangeTags(owner, [" #Old   town ", "old town", "Architecture"]);
+
+        Assert.That(place.Tags, Is.EqualTo(new[] { "Old town", "Architecture" }));
+        Assert.Throws<ArgumentException>(() => place.ChangeTags(owner, ["New", " "]));
+        Assert.Throws<UnauthorizedAccessException>(() => place.ChangeTags(Guid.NewGuid(), []));
+        place.Delete(owner);
+        Assert.Throws<InvalidOperationException>(() => place.ChangeTags(owner, []));
+        Assert.That(place.Tags, Is.EqualTo(new[] { "Old town", "Architecture" }));
+    }
+
     [TestCase(null)]
     [TestCase("")]
     [TestCase("   ")]

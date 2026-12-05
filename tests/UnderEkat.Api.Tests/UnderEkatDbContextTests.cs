@@ -9,6 +9,22 @@ namespace UnderEkat.Api.Tests;
 public class UnderEkatDbContextTests
 {
     [Test]
+    public void test_ChangeTags_Tracked()
+    {
+        var options = new DbContextOptionsBuilder<UnderEkatDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused;Username=unused")
+            .Options;
+        using var db = new UnderEkatDbContext(options);
+        var owner = Guid.NewGuid();
+        var place = new Place(owner, "House", "", new Coordinates(56, 60));
+        db.Attach(place);
+
+        place.ChangeTags(owner, ["History"]);
+
+        Assert.That(db.Entry(place).Property(p => p.Tags).IsModified, Is.True);
+    }
+
+    [Test]
     public void test_ChangePlaces_Tracked()
     {
         var options = new DbContextOptionsBuilder<UnderEkatDbContext>()
