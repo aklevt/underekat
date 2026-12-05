@@ -18,7 +18,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
     private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet("{id}", Name = nameof(GetPlace))]
-    [EndpointSummary("Получить публичное место по id")]
+    [EndpointSummary("Получить опубликованную метку по id")]
     [ProducesResponseType<PlaceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PlaceResponse>> GetPlace(Guid id)
@@ -32,7 +32,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
     }
 
     [HttpGet]
-    [EndpointSummary("Получить публичные места с поиском по названию")]
+    [EndpointSummary("Получить метки с главной с поиском по названию")]
     [ProducesResponseType<PlaceResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PlaceResponse[]>> GetAll([FromQuery] string? search)
     {
@@ -148,7 +148,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
 
     [Authorize(Roles = nameof(UserRole.Editor))]
     [HttpPost]
-    [EndpointSummary("Создать официальное место и добавить его в публичные подборки UnderEkat")]
+    [EndpointSummary("Создать официальную метку и добавить ее в подборки UnderEkat с доступом по ссылке")]
     [ProducesResponseType<PlaceResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<PlaceResponse>> CreateOfficial(
         CreateOfficialPlaceRequest request, CancellationToken cancellationToken)

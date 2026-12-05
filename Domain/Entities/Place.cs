@@ -23,7 +23,7 @@ public class Place
     public bool IsPublished { get; private set; }
 
     /// <summary>
-    /// Открывает метку для общего использования независимо от дальнейшей видимости подборки
+    /// Публикует метку независимо от дальнейшего доступа к подборке
     /// </summary>
     internal void Publish(Guid actorId)
     {

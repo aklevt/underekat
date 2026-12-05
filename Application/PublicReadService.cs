@@ -27,14 +27,14 @@ public class PublicReadService
     }
 
     /// <summary>
-    /// Возвращает подсказки по числу публичных мест с каждым тегом
+    /// Возвращает подсказки тегов и число меток с главной для каждого тега
     /// </summary>
     public async Task<TagSuggestionResponse[]> GetTagsAsync(string? prefix, int limit)
     {
-        var publicPlaces = await GetHomePlacesAsync();
+        var homePlaces = await GetHomePlacesAsync();
         var query = prefix?.Trim() ?? "";
 
-        var matchingTags = publicPlaces
+        var matchingTags = homePlaces
             .SelectMany(place => place.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
             .Where(tag => tag.StartsWith(query, StringComparison.OrdinalIgnoreCase));
 
@@ -60,7 +60,7 @@ public class PublicReadService
         return ToResponse(place);
     }
 
-    public async Task<CollectionSummaryResponse[]> GetCollectionsAsync()
+    public async Task<CollectionSummaryResponse[]> GetHomeCollectionsAsync()
     {
         var collections = await source.GetCollectionsAsync();
         return collections

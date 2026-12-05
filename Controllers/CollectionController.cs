@@ -19,16 +19,16 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet]
-    [EndpointSummary("Получить подборки UnderEkat")]
+    [EndpointSummary("Получить подборки с главной")]
     [ProducesResponseType<CollectionSummaryResponse[]>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<CollectionSummaryResponse[]>> GetAll()
+    public async Task<ActionResult<CollectionSummaryResponse[]>> GetHomeCollections()
     {
-        return Ok(await readService.GetCollectionsAsync());
+        return Ok(await readService.GetHomeCollectionsAsync());
     }
 
     [Authorize(Roles = nameof(UserRole.Editor))]
     [HttpGet("official")]
-    [EndpointSummary("Получить список публичных подборок UnderEkat для новой метки")]
+    [EndpointSummary("Получить подборки UnderEkat с доступом по ссылке для новой метки")]
     public async Task<CollectionSummaryResponse[]> GetOfficial(CancellationToken cancellationToken)
     {
         return await db.Collections
@@ -84,7 +84,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
 
     [Authorize]
     [HttpPost("mine")]
-    [EndpointSummary("Создать свою закрытую подборку")]
+    [EndpointSummary("Создать подборку, доступную только владельцу")]
     [ProducesResponseType<CollectionResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CollectionResponse>> CreatePersonal(
         CreateCollectionRequest request, CancellationToken cancellationToken)
@@ -108,7 +108,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
 
     [Authorize]
     [HttpPatch("mine/{id:guid}")]
-    [EndpointSummary("Изменить название, оформление, состав и видимость своей подборки")]
+    [EndpointSummary("Изменить название, оформление, состав и доступ к своей подборке")]
     [ProducesResponseType<CollectionSummaryResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -126,14 +126,14 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<IActionResult> ChangePersonalVisibility(
+    public Task<IActionResult> ChangePersonalLinkAccess(
         Guid id, ChangeCollectionVisibilityRequest request, CancellationToken cancellationToken)
     {
         return SavePersonalCollectionAsync(id, null, request.IsPublic!.Value, cancellationToken);
     }
 
     /// <summary>
-    /// Сохраняет итоговый состав и публикует свои метки при открытом доступе
+    /// Сохраняет состав и доступ к подборке и публикует метки владельца, если подборка доступна по ссылке
     /// </summary>
     private async Task<IActionResult> SavePersonalCollectionAsync(
         Guid id, UpdateCollectionRequest? request, bool? isPublic, CancellationToken cancellationToken)
@@ -200,7 +200,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     }
 
     /// <summary>
-    /// Проверяет, что новые метки принадлежат владельцу подборки или открыты их авторами
+    /// Проверяет, что новые метки принадлежат владельцу подборки или уже опубликованы
     /// </summary>
     private async Task<bool> CanAddPlacesAsync(Guid ownerId, Guid[] placeIds, CancellationToken cancellationToken)
     {

@@ -110,7 +110,7 @@ public class Collection
     }
 
     /// <summary>
-    /// Изменяет публичность подборки только от имени владельца
+    /// Включает или отключает доступ к подборке по ссылке от имени владельца
     /// </summary>
     public void ChangeVisibility(Guid actorId, bool isPublic)
     {

@@ -17,7 +17,7 @@ public class TagController : ControllerBase
     }
 
     [HttpGet]
-    [EndpointSummary("Получить подсказки тегов публичных мест")]
+    [EndpointSummary("Получить подсказки тегов по меткам с главной")]
     [ProducesResponseType<TagSuggestionResponse[]>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<TagSuggestionResponse[]>> GetTags(

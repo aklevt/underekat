@@ -29,11 +29,11 @@ public class PublicReadServiceTests
     }
 
     /// <summary>
-    /// Проверяет поиск тегов по префиксу без учета регистра и порядок по числу мест
-    /// Подсказки учитывают каждое публичное неудаленное место один раз
+    /// Проверяет поиск тегов по префиксу без учета регистра и порядок по числу меток с главной
+    /// Удаленные метки исключаются из подсказок
     /// </summary>
     [Test]
-    public async Task test_GetTags_PublicPlaces()
+    public async Task test_GetTags_HomePlaces()
     {
         var owner = Guid.NewGuid();
         var first = new Place(owner, "House", "", new Coordinates(56, 60));
@@ -68,8 +68,8 @@ public class PublicReadServiceTests
     }
 
     /// <summary>
-    /// Проверяет, что API скрывает закрытые и удаленные подборки
-    /// Опубликованное место доступно по id после закрытия и удаления подборок
+    /// Проверяет, что подборки без доступа по ссылке и удаленные подборки скрыты
+    /// Опубликованная метка доступна по id после отключения доступа по ссылке или удаления подборки
     /// </summary>
     [Test]
     public async Task test_GetPlace_CollectionVisibility()
@@ -83,7 +83,7 @@ public class PublicReadServiceTests
         var source = new TestReadSource { Places = [place], Collections = [first, second] };
         var service = new PublicReadService(source);
 
-        Assert.That(await service.GetCollectionsAsync(), Is.Empty);
+        Assert.That(await service.GetHomeCollectionsAsync(), Is.Empty);
         Assert.That(await service.GetCollectionAsync(first.Id), Is.Null);
         Assert.That(await service.GetPlaceAsync(place.Id), Is.Null);
         Assert.That(await service.GetPlacesAsync(null), Is.Empty);
@@ -94,14 +94,14 @@ public class PublicReadServiceTests
         first.ChangeVisibility(ownerId, true);
         second.ChangeVisibility(ownerId, true);
 
-        Assert.That(await service.GetCollectionsAsync(), Has.Length.EqualTo(2));
+        Assert.That(await service.GetHomeCollectionsAsync(), Has.Length.EqualTo(2));
         Assert.That(await service.GetCollectionAsync(first.Id), Is.Not.Null);
         var response = await service.GetPlaceAsync(place.Id);
         Assert.That(response?.Address, Is.EqualTo("Main street, 1"));
 
         first.Delete(ownerId);
 
-        var collections = await service.GetCollectionsAsync();
+        var collections = await service.GetHomeCollectionsAsync();
         Assert.That(collections.Select(collection => collection.Id), Is.EqualTo(new[] { second.Id }));
         Assert.That(await service.GetCollectionAsync(first.Id), Is.Null);
         Assert.That(await service.GetPlaceAsync(place.Id), Is.Not.Null);
@@ -110,7 +110,7 @@ public class PublicReadServiceTests
         second.ChangeVisibility(ownerId, false);
         second.ChangeVisibility(ownerId, true);
 
-        Assert.That(await service.GetCollectionsAsync(), Is.Empty);
+        Assert.That(await service.GetHomeCollectionsAsync(), Is.Empty);
         Assert.That(await service.GetPlaceAsync(place.Id), Is.Not.Null);
         Assert.That(await service.GetPlacesAsync(null), Is.Empty);
         Assert.That(await service.GetPlacesAsync("House"), Is.Empty);

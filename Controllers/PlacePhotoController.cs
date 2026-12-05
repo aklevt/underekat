@@ -29,7 +29,7 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
             return NotFound();
 
         var canEdit = PlaceEditing.CanEdit(place, ActorId, IsEditor);
-        if (!canEdit && !await photos.IsPublicAsync(placeId, cancellationToken))
+        if (!canEdit && !await photos.IsPlacePublishedAsync(placeId, cancellationToken))
             return NotFound();
 
         Response.Headers[CanEditPhotosHeader] = canEdit ? "true" : "false";
@@ -144,7 +144,7 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
     {
         var place = await photos.FindPlaceAsync(placeId, cancellationToken);
         return place is not null && (PlaceEditing.CanEdit(place, ActorId, IsEditor)
-            || await photos.IsPublicAsync(placeId, cancellationToken));
+            || await photos.IsPlacePublishedAsync(placeId, cancellationToken));
     }
 
     private PhotoResponse ToResponse(PlacePhoto photo)

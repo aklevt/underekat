@@ -43,7 +43,7 @@ GET {{host}}/api/v1/auth/csrf
     client.global.set("csrfToken", response.body.token);
 %}
 
-### Создать приватную подборку (201)
+### Создать подборку, доступную только владельцу (201)
 POST {{host}}/api/v1/collections/mine
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrfToken}}
@@ -87,7 +87,7 @@ X-CSRF-TOKEN: {{csrfToken}}
   "name": "Прогулки по городу"
 }
 
-### Изменить оформление, состав и видимость своей подборки (200)
+### Изменить оформление, состав и доступ к своей подборке (200)
 PATCH {{host}}/api/v1/collections/mine/{{personalCollectionId}}
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrfToken}}
@@ -118,10 +118,10 @@ X-CSRF-TOKEN: {{csrfToken}}
   "longitude": 60.611
 }
 
-### Закрытая метка в публичном API (404)
+### Запросить неопубликованную метку по id (404)
 GET {{host}}/api/v1/places/{{personalPlaceId}}
 
-### Сделать свою подборку публичной (204)
+### Открыть доступ к своей подборке по ссылке (204)
 PATCH {{host}}/api/v1/collections/mine/{{personalCollectionId}}/visibility
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrfToken}}
@@ -130,10 +130,10 @@ X-CSRF-TOKEN: {{csrfToken}}
   "isPublic": true
 }
 
-### Метка публичной подборки (200)
+### Запросить опубликованную метку по id (200)
 GET {{host}}/api/v1/places/{{personalPlaceId}}
 
-### Снова закрыть свою подборку (204)
+### Отключить доступ к своей подборке по ссылке (204)
 PATCH {{host}}/api/v1/collections/mine/{{personalCollectionId}}/visibility
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrfToken}}
@@ -169,11 +169,11 @@ X-CSRF-TOKEN: {{csrfToken}}
 GET {{host}}/api/v1/auth/me
 Accept: application/json
 
-### Все публичные места
+### Метки с главной
 GET {{host}}/api/v1/places
 Accept: application/json
 
-### Поиск по названию (без учета регистра)
+### Поиск по названию среди меток с главной (без учета регистра)
 GET {{host}}/api/v1/places?search=рязанова
 Accept: application/json
 
@@ -181,19 +181,19 @@ Accept: application/json
 GET {{host}}/api/v1/places/66fb92a5-0a32-4fdd-a5e5-61ad7229e92f
 Accept: application/json
 
-### Публичные подборки
+### Подборки с главной
 GET {{host}}/api/v1/collections
 Accept: application/json
 
-### Подборка с местами
+### Подборка с метками по ссылке
 GET {{host}}/api/v1/collections/fd53334f-634a-4cd9-b068-0970bf709057
 Accept: application/json
 
-// ### Подборка с живым местом и заглушкой удаленного
+// ### Подборка с меткой и заглушкой удаленной метки
 // GET {{host}}/api/v1/collections/cc000000-0000-4000-8000-000000000001
 // Accept: application/json
 //
-// ### Приватная подборка - 404
+// ### Подборка без доступа по ссылке - 404
 // GET {{host}}/api/v1/collections/cc000000-0000-4000-8000-000000000003
 // Accept: application/json
 //
@@ -201,11 +201,11 @@ Accept: application/json
 // GET {{host}}/api/v1/places/aa000000-0000-4000-8000-000000000004
 // Accept: application/json
 //
-// ### Место только в приватной подборке - 404
+// ### Неопубликованная метка - 404
 // GET {{host}}/api/v1/places/aa000000-0000-4000-8000-000000000005
 // Accept: application/json
 //
-// ### Поиск по названию без учета регистра
+// ### Поиск по названию среди меток с главной без учета регистра
 // GET {{host}}/api/v1/places?search=first
 // Accept: application/json
 //
@@ -229,5 +229,5 @@ Accept: application/json
 GET {{host}}/api/v1/tags?prefix=ар&limit=5
 Accept: application/json
 
-### Список фото публичной метки
+### Список фото опубликованной метки
 GET {{host}}/api/v1/places/{{photoPlaceId}}/photos

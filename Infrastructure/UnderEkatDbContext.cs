@@ -36,9 +36,9 @@ public class UnderEkatDbContext : DbContext
     }
 
     /// <summary>
-    /// Выбирает неудаленные места, опубликованные автором
+    /// Выбирает опубликованные метки, которые авторы не удалили
     /// </summary>
-    internal IQueryable<Place> PublicPlaces()
+    internal IQueryable<Place> PublishedPlaces()
     {
         return Places.Where(place => place.IsPublished && !place.IsDeleted);
     }
