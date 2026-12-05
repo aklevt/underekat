@@ -1,4 +1,5 @@
 using System.Net;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -8,6 +9,9 @@ namespace UnderEkat.Api.Configuration;
 
 public static class SecurityExtensions
 {
+    internal const string FeedbackRateLimitPolicy = "Feedback";
+    internal const string AnalyticsRateLimitPolicy = "ProductAnalytics";
+
     public static IServiceCollection AddApiRequestSecurity(this IServiceCollection services,
         IHostEnvironment environment)
     {
@@ -33,6 +37,26 @@ public static class SecurityExtensions
                 ? CookieSecurePolicy.None
                 : CookieSecurePolicy.Always;
         });
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(FeedbackRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+            options.AddPolicy(AnalyticsRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 180,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+        });
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -46,8 +70,8 @@ public static class SecurityExtensions
         {
             options.AddPolicy("LocalFrontend", policy =>
                 policy.WithOrigins("http://localhost:18080")
-                    .WithMethods("GET", "POST", "PATCH", "DELETE")
-                    .WithHeaders("Content-Type", "X-CSRF-TOKEN")
+                    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+                    .WithHeaders("Content-Type", "X-CSRF-TOKEN", ProductAnalytics.VisitorHeader, ProductAnalytics.VisitHeader)
                     .WithExposedHeaders(PlacePhotoController.CanEditPhotosHeader)
                     .AllowCredentials());
         });

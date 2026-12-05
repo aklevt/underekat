@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.Enums;
@@ -99,9 +100,21 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
         }
 
-        collection.AddPlace(authorId, place.Id);
         if (collection.IsPublic)
+        {
             place.Publish(authorId);
+            var existingIds = collection.PlaceIds.ToArray();
+            if (ProductAnalytics.TryReadVisit(HttpContext, out _, out _)
+                && !await db.PublishedPlaces().AnyAsync(p => existingIds.Contains(p.Id), cancellationToken))
+            {
+                ProductAnalytics.Record(db, HttpContext, authorId, "collection_link_available",
+                    new { collectionId = collection.Id });
+            }
+        }
+
+        collection.AddPlace(authorId, place.Id);
+        ProductAnalytics.Record(db, HttpContext, authorId, "place_added_to_collection",
+            new { collectionId = collection.Id, placeId = place.Id });
         db.Places.Add(place);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

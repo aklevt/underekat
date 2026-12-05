@@ -74,6 +74,50 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("collections", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.FavoritePlace", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("PlaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("place_id");
+
+                    b.HasKey("UserId", "PlaceId");
+
+                    b.HasIndex("PlaceId");
+
+                    b.ToTable("favorite_places", (string)null);
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Feedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("feedback", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Place", b =>
                 {
                     b.Property<Guid>("Id")
@@ -180,6 +224,23 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("place_photos", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.SavedCollection", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collection_id");
+
+                    b.HasKey("UserId", "CollectionId");
+
+                    b.HasIndex("CollectionId");
+
+                    b.ToTable("saved_collections", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -261,6 +322,52 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("sessions", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Infrastructure.ProductEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("VisitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visit_id");
+
+                    b.Property<Guid>("VisitorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visitor_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("VisitorId", "OccurredAt");
+
+                    b.ToTable("product_events", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Collection", b =>
                 {
                     b.OwnsMany("UnderEkat.Api.Domain.Entities.CollectionPlaceLink", "PlaceLinks", b1 =>
@@ -290,6 +397,29 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         });
 
                     b.Navigation("PlaceLinks");
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.FavoritePlace", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Feedback", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Place", b =>
@@ -331,6 +461,21 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("UploadedById")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.SavedCollection", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.Collection", null)
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.UserSession", b =>

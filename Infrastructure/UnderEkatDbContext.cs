@@ -18,6 +18,10 @@ public class UnderEkatDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
+    public DbSet<SavedCollection> SavedCollections => Set<SavedCollection>();
+    public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<FavoritePlace> FavoritePlaces => Set<FavoritePlace>();
+    internal DbSet<ProductEvent> ProductEvents => Set<ProductEvent>();
 
     /// <summary>
     /// Блокирует запись подборки до конца транзакции
@@ -44,6 +48,41 @@ public class UnderEkatDbContext : DbContext
     }
 
     /// <summary>
+    /// Проверяет доступ по ссылке и сохраняет подборку
+    /// </summary>
+    internal async Task<(bool IsAvailable, bool SavedNonempty)> TrySaveCollectionAsync(
+        Guid userId, Guid collectionId, CancellationToken cancellationToken)
+    {
+        // Повторное сохранение доступной подборки возвращает успех без создания дубля
+        var result = await Database.SqlQueryRaw<SavedCollectionWriteResult>("""
+            WITH available_collection AS (
+                SELECT c.id, EXISTS (
+                    SELECT 1 FROM collection_places cp JOIN places p ON p.id = cp.place_id
+                    WHERE cp.collection_id = c.id AND NOT p.is_deleted AND p.is_published
+                ) AS has_places
+                FROM collections c
+                WHERE c.id = {0} AND c.owner_id <> {1} AND c.is_public AND NOT c.is_deleted
+                FOR SHARE
+            ),
+            saved AS (
+                INSERT INTO saved_collections (user_id, collection_id)
+                SELECT {1}, id FROM available_collection
+                ON CONFLICT (user_id, collection_id) DO NOTHING
+                RETURNING 1
+            )
+            SELECT EXISTS (SELECT 1 FROM available_collection) AS "IsAvailable",
+                   EXISTS (SELECT 1 FROM saved) AND EXISTS (
+                       SELECT 1 FROM available_collection WHERE has_places
+                   ) AS "SavedNonempty"
+            """, collectionId, userId).ToListAsync(cancellationToken);
+
+        var write = result.Single();
+        return (write.IsAvailable, write.SavedNonempty);
+    }
+
+    private sealed record SavedCollectionWriteResult(bool IsAvailable, bool SavedNonempty);
+
+    /// <summary>
     /// Вызывается EF Core для настройки таблиц мест, подборок и связей между ними
     /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -53,6 +92,10 @@ public class UnderEkatDbContext : DbContext
         ConfigureUsers(modelBuilder);
         ConfigureSessions(modelBuilder);
         ConfigurePlacePhotos(modelBuilder);
+        ConfigureSavedCollections(modelBuilder);
+        ConfigureFeedback(modelBuilder);
+        ConfigureFavoritePlaces(modelBuilder);
+        ConfigureProductEvents(modelBuilder);
     }
 
     /// <summary>
@@ -88,6 +131,57 @@ public class UnderEkatDbContext : DbContext
         photo.HasIndex(p => new { p.PlaceId, p.ContentHash }).IsUnique().HasDatabaseName(UniquePhotoIndexName);
         photo.HasOne<Place>().WithMany().HasForeignKey(p => p.PlaceId).OnDelete(DeleteBehavior.Restrict);
         photo.HasOne<User>().WithMany().HasForeignKey(p => p.UploadedById).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureSavedCollections(ModelBuilder modelBuilder)
+    {
+        var saved = modelBuilder.Entity<SavedCollection>();
+        saved.ToTable("saved_collections");
+        saved.HasKey(s => new { s.UserId, s.CollectionId });
+        saved.Property(s => s.UserId).HasColumnName("user_id");
+        saved.Property(s => s.CollectionId).HasColumnName("collection_id");
+        saved.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        saved.HasOne<Collection>().WithMany().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureFeedback(ModelBuilder modelBuilder)
+    {
+        var feedback = modelBuilder.Entity<Feedback>();
+        feedback.ToTable("feedback");
+        feedback.HasKey(f => f.Id);
+        feedback.Property(f => f.Id).HasColumnName("id").ValueGeneratedNever();
+        feedback.Property(f => f.UserId).HasColumnName("user_id");
+        feedback.Property(f => f.Text).HasColumnName("text").HasMaxLength(Feedback.MaxTextLength).IsRequired();
+        feedback.Property(f => f.CreatedAt).HasColumnName("created_at");
+        feedback.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureFavoritePlaces(ModelBuilder modelBuilder)
+    {
+        var favorite = modelBuilder.Entity<FavoritePlace>();
+        favorite.ToTable("favorite_places");
+        favorite.HasKey(f => new { f.UserId, f.PlaceId });
+        favorite.Property(f => f.UserId).HasColumnName("user_id");
+        favorite.Property(f => f.PlaceId).HasColumnName("place_id");
+        favorite.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+        favorite.HasOne<Place>().WithMany().HasForeignKey(f => f.PlaceId).OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureProductEvents(ModelBuilder modelBuilder)
+    {
+        var productEvent = modelBuilder.Entity<ProductEvent>();
+        productEvent.ToTable("product_events");
+        productEvent.HasKey(e => e.Id);
+        productEvent.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+        productEvent.Property(e => e.VisitorId).HasColumnName("visitor_id");
+        productEvent.Property(e => e.VisitId).HasColumnName("visit_id");
+        productEvent.Property(e => e.UserId).HasColumnName("user_id");
+        productEvent.Property(e => e.Name).HasColumnName("name").HasMaxLength(40).IsRequired();
+        productEvent.Property(e => e.Payload).HasColumnName("payload").HasColumnType("jsonb").IsRequired();
+        productEvent.Property(e => e.OccurredAt).HasColumnName("occurred_at");
+        productEvent.Property(e => e.RecordedAt).HasColumnName("recorded_at");
+        productEvent.HasIndex(e => new { e.VisitorId, e.OccurredAt });
+        productEvent.HasIndex(e => e.OccurredAt);
     }
 
     /// <summary>
