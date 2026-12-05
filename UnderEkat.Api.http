@@ -13,6 +13,15 @@ Accept: application/json
     client.global.set("csrfToken", response.body.token);
 %}
 
+### Отправить отзыв о приложении без входа (204)
+POST {{host}}/api/v1/feedback
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "text": "Хочется больше меток со стрит-артом"
+}
+
 ### Зарегистрироваться (201)
 POST {{host}}/api/v1/auth/register
 Content-Type: application/json

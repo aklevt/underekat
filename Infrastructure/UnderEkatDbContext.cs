@@ -19,6 +19,7 @@ public class UnderEkatDbContext : DbContext
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
     public DbSet<SavedCollection> SavedCollections => Set<SavedCollection>();
+    public DbSet<Feedback> Feedbacks => Set<Feedback>();
 
     /// <summary>
     /// Блокирует запись подборки до конца транзакции
@@ -78,6 +79,7 @@ public class UnderEkatDbContext : DbContext
         ConfigureSessions(modelBuilder);
         ConfigurePlacePhotos(modelBuilder);
         ConfigureSavedCollections(modelBuilder);
+        ConfigureFeedback(modelBuilder);
     }
 
     /// <summary>
@@ -124,6 +126,18 @@ public class UnderEkatDbContext : DbContext
         saved.Property(s => s.CollectionId).HasColumnName("collection_id");
         saved.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         saved.HasOne<Collection>().WithMany().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureFeedback(ModelBuilder modelBuilder)
+    {
+        var feedback = modelBuilder.Entity<Feedback>();
+        feedback.ToTable("feedback");
+        feedback.HasKey(f => f.Id);
+        feedback.Property(f => f.Id).HasColumnName("id").ValueGeneratedNever();
+        feedback.Property(f => f.UserId).HasColumnName("user_id");
+        feedback.Property(f => f.Text).HasColumnName("text").HasMaxLength(Feedback.MaxTextLength).IsRequired();
+        feedback.Property(f => f.CreatedAt).HasColumnName("created_at");
+        feedback.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.SetNull);
     }
 
     /// <summary>

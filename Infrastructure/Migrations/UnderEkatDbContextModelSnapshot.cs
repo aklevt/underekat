@@ -74,6 +74,33 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("collections", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Feedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("feedback", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Place", b =>
                 {
                     b.Property<Guid>("Id")
@@ -307,6 +334,14 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         });
 
                     b.Navigation("PlaceLinks");
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Feedback", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Place", b =>

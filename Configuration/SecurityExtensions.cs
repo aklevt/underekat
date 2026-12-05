@@ -1,4 +1,5 @@
 using System.Net;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -8,6 +9,8 @@ namespace UnderEkat.Api.Configuration;
 
 public static class SecurityExtensions
 {
+    internal const string FeedbackRateLimitPolicy = "Feedback";
+
     public static IServiceCollection AddApiRequestSecurity(this IServiceCollection services,
         IHostEnvironment environment)
     {
@@ -32,6 +35,18 @@ public static class SecurityExtensions
             options.Cookie.SecurePolicy = environment.IsDevelopment()
                 ? CookieSecurePolicy.None
                 : CookieSecurePolicy.Always;
+        });
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(FeedbackRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
         });
         services.Configure<ForwardedHeadersOptions>(options =>
         {

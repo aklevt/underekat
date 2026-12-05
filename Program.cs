@@ -125,6 +125,7 @@ public class Program
         });
 
         app.UseCors("LocalFrontend");
+        app.UseRateLimiter();
 
         app.UseAuthentication();
         app.UseAuthorization();
