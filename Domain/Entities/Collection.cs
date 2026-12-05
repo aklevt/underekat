@@ -10,7 +10,7 @@ public class Collection
 
     public Guid Id { get; }
     public Guid OwnerId { get; }
-    public string Name { get; }
+    public string Name { get; private set; }
     public string Description { get; private set; } = "";
     public string Icon { get; private set; } = "📍";
     public string? Tint { get; private set; }
@@ -35,19 +35,19 @@ public class Collection
         if (ownerId == Guid.Empty)
             throw new ArgumentException("Не указан владелец подборки", nameof(ownerId));
 
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("Название подборки не может быть пустым", nameof(name));
-
-        if (name.Trim().Length > 55)
-            throw new ArgumentException(
-                "Название подборки должно содержать не более 55 символов",
-                nameof(name)
-            );
-
         Id = id;
         OwnerId = ownerId;
-        Name = name.Trim();
+        Name = NormalizeName(name);
         PlaceLinks = placeLinks.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Изменяет название действующей подборки от имени владельца
+    /// </summary>
+    public void Rename(Guid actorId, string name)
+    {
+        EnsureCanChange(actorId);
+        Name = NormalizeName(name);
     }
 
     /// <summary>
@@ -118,6 +118,21 @@ public class Collection
         IsPublic = isPublic;
         if (!isPublic)
             IsFeatured = false;
+    }
+
+    /// <summary>
+    /// Проверяет название подборки
+    /// </summary>
+    private static string NormalizeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Название подборки не может быть пустым", nameof(name));
+
+        var trimmedName = name.Trim();
+        if (trimmedName.Length > 55)
+            throw new ArgumentException("Название подборки должно содержать не более 55 символов", nameof(name));
+
+        return trimmedName;
     }
 
     /// <summary>

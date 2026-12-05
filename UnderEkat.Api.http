@@ -36,6 +36,122 @@ X-CSRF-TOKEN: {{csrfToken}}
 GET {{host}}/api/v1/auth/me
 Accept: application/json
 
+### Получить csrf-токен для запросов после входа
+GET {{host}}/api/v1/auth/csrf
+
+> {%
+    client.global.set("csrfToken", response.body.token);
+%}
+
+### Создать приватную подборку (201)
+POST {{host}}/api/v1/collections/mine
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "name": "Мои прогулки"
+}
+
+> {%
+    client.global.set("personalCollectionId", response.body.id);
+%}
+
+### Создать метку в своей подборке (201)
+POST {{host}}/api/v1/places/mine
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "collectionId": "{{personalCollectionId}}",
+  "name": "Место для прогулки",
+  "latitude": 56.8277,
+  "longitude": 60.6102
+}
+
+> {%
+    client.global.set("personalPlaceId", response.body.id);
+%}
+
+### Мои подборки (200)
+GET {{host}}/api/v1/collections/mine
+
+### Моя подборка с новой меткой (200)
+GET {{host}}/api/v1/collections/mine/{{personalCollectionId}}
+
+### Переименовать свою подборку (200)
+PATCH {{host}}/api/v1/collections/mine/{{personalCollectionId}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "name": "Прогулки по городу"
+}
+
+### Изменить оформление, состав и видимость своей подборки (200)
+PATCH {{host}}/api/v1/collections/mine/{{personalCollectionId}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "name": "Прогулки по городу",
+  "description": "Места для прогулок",
+  "icon": "🌳",
+  "tint": "#57e6ac",
+  "isPublic": false,
+  "placeIds": ["{{personalPlaceId}}"]
+}
+
+### Все мои метки, в том числе без подборок (200)
+GET {{host}}/api/v1/places/mine
+
+### Моя метка (200)
+GET {{host}}/api/v1/places/mine/{{personalPlaceId}}
+
+### Переименовать и переместить свою метку (200)
+PATCH {{host}}/api/v1/places/mine/{{personalPlaceId}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "name": "Новое место для прогулки",
+  "latitude": 56.828,
+  "longitude": 60.611
+}
+
+### Закрытая метка в публичном API (404)
+GET {{host}}/api/v1/places/{{personalPlaceId}}
+
+### Сделать свою подборку публичной (204)
+PATCH {{host}}/api/v1/collections/mine/{{personalCollectionId}}/visibility
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "isPublic": true
+}
+
+### Метка публичной подборки (200)
+GET {{host}}/api/v1/places/{{personalPlaceId}}
+
+### Снова закрыть свою подборку (204)
+PATCH {{host}}/api/v1/collections/mine/{{personalCollectionId}}/visibility
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "isPublic": false
+}
+
+### Удалить созданную личную метку (204)
+DELETE {{host}}/api/v1/places/mine/{{personalPlaceId}}
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Удаленная метка в личном API (404)
+GET {{host}}/api/v1/places/mine/{{personalPlaceId}}
+
+### Заглушка удаленной метки в своей подборке (200)
+GET {{host}}/api/v1/collections/mine/{{personalCollectionId}}
+
 ### Получить CSRF-токен перед выходом
 GET {{host}}/api/v1/auth/csrf
 Accept: application/json

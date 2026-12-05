@@ -92,6 +92,14 @@ public class PublicReadService
         if (collection == null)
             return null;
 
+        return await ToCollectionResponseAsync(collection);
+    }
+
+    /// <summary>
+    /// Собирает карточку подборки после проверки доступа
+    /// </summary>
+    internal async Task<CollectionResponse> ToCollectionResponseAsync(Collection collection, Guid? readerId = null)
+    {
         var places = (await source.GetPlacesAsync(collection.PlaceIds)).ToDictionary(place => place.Id);
 
         return new CollectionResponse
@@ -103,7 +111,7 @@ public class PublicReadService
             Tint = collection.Tint,
             IsPublic = collection.IsPublic,
             Places = collection.PlaceIds.Select(placeId =>
-                ToCollectionPlace(placeId, places.GetValueOrDefault(placeId))).ToArray()
+                ToCollectionPlace(placeId, places.GetValueOrDefault(placeId), readerId)).ToArray()
         };
     }
 
@@ -123,7 +131,7 @@ public class PublicReadService
     /// Возвращает место подборки или заглушку без подробностей
     /// </summary>
     private static CollectionPlaceResponse ToCollectionPlace(
-        Guid placeId, Place? place)
+        Guid placeId, Place? place, Guid? readerId)
     {
         if (place == null || place.IsDeleted)
         {
@@ -134,7 +142,7 @@ public class PublicReadService
             };
         }
 
-        if (!place.IsPublished)
+        if (place.AuthorId != readerId && !place.IsPublished)
         {
             return new CollectionPlaceResponse
             {

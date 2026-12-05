@@ -10,4 +10,5 @@ public record UpdateOfficialPlaceRequest(
     double? Longitude,
     PlaceAccess? Access,
     GuardStatus? Guard,
-    string[]? Tags);
+    string[]? Tags)
+    : UpdatePlaceRequest(Name, Description, Address, Latitude, Longitude, Access, Guard, Tags);

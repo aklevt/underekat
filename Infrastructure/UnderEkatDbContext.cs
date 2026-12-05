@@ -19,6 +19,17 @@ public class UnderEkatDbContext : DbContext
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
 
+    /// <summary>
+    /// Блокирует запись подборки до конца транзакции
+    /// Если одновременно открыть доступ по ссылке и добавить свою метку, один запрос дождется другого
+    /// Так метка будет опубликована и доступна тем, кто откроет подборку по ссылке
+    /// </summary>
+    internal Task LockCollectionAsync(Guid id, Guid ownerId, CancellationToken cancellationToken)
+    {
+        return Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM collections WHERE id = {id} AND owner_id = {ownerId} FOR UPDATE", cancellationToken);
+    }
+
     public UnderEkatDbContext(DbContextOptions<UnderEkatDbContext> options)
         : base(options)
     {

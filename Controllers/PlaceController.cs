@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,8 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/places")]
 public class PlaceController(PublicReadService readService, UnderEkatDbContext db) : ControllerBase
 {
+    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     [HttpGet("{id}", Name = nameof(GetPlace))]
     [EndpointSummary("Получить публичное место по id")]
     [ProducesResponseType<PlaceResponse>(StatusCodes.Status200OK)]
@@ -36,6 +39,113 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
         return Ok(await readService.GetPlacesAsync(search));
     }
 
+    [Authorize]
+    [HttpGet("mine")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [EndpointSummary("Получить все свои места, в том числе без подборок")]
+    public async Task<PlaceResponse[]> GetPersonalPlaces(CancellationToken cancellationToken)
+    {
+        var ownerId = ActorId;
+        var places = await db.Places.AsNoTracking()
+            .Where(p => p.AuthorId == ownerId && !p.IsDeleted)
+            .OrderBy(p => p.Name)
+            .ThenBy(p => p.Id)
+            .ToArrayAsync(cancellationToken);
+        return places.Select(PublicReadService.ToResponse).ToArray();
+    }
+
+    [Authorize]
+    [HttpGet("mine/{id:guid}", Name = nameof(GetPersonalPlace))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [EndpointSummary("Получить свое место по id")]
+    [ProducesResponseType<PlaceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlaceResponse>> GetPersonalPlace(Guid id, CancellationToken cancellationToken)
+    {
+        var authorId = ActorId;
+        var place = await db.Places.AsNoTracking().FirstOrDefaultAsync(
+            p => p.Id == id && p.AuthorId == authorId && !p.IsDeleted, cancellationToken);
+
+        if (place is null)
+            return NotFound();
+
+        return Ok(PublicReadService.ToResponse(place));
+    }
+
+    [Authorize]
+    [HttpPost("mine")]
+    [EndpointSummary("Создать свое место в своей подборке")]
+    [ProducesResponseType<PlaceResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlaceResponse>> CreatePersonal(
+        CreatePersonalPlaceRequest request, CancellationToken cancellationToken)
+    {
+        var authorId = ActorId;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.LockCollectionAsync(request.CollectionId.GetValueOrDefault(), authorId, cancellationToken);
+        var collection = await db.Collections.FirstOrDefaultAsync(
+            c => c.Id == request.CollectionId && c.OwnerId == authorId && !c.IsDeleted, cancellationToken);
+
+        if (collection is null)
+            return NotFound();
+
+        Place place;
+        try
+        {
+            place = CreatePlace(authorId, request);
+        }
+        catch (ArgumentException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
+        }
+
+        collection.AddPlace(authorId, place.Id);
+        if (collection.IsPublic)
+            place.Publish(authorId);
+        db.Places.Add(place);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return CreatedAtRoute(nameof(GetPersonalPlace), new { id = place.Id }, PublicReadService.ToResponse(place));
+    }
+
+    [Authorize]
+    [HttpPatch("mine/{id:guid}")]
+    [EndpointSummary("Изменить указанные поля своего места")]
+    [ProducesResponseType<PlaceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlaceResponse>> UpdatePersonal(
+        Guid id, UpdatePlaceRequest request, CancellationToken cancellationToken)
+    {
+        var authorId = ActorId;
+        var place = await db.Places.FirstOrDefaultAsync(
+            p => p.Id == id && p.AuthorId == authorId && !p.IsDeleted, cancellationToken);
+
+        if (place is null)
+            return NotFound();
+
+        return await UpdatePlaceAsync(place, authorId, request, cancellationToken);
+    }
+
+    [Authorize]
+    [HttpDelete("mine/{id:guid}")]
+    [EndpointSummary("Удалить свое место, сохранив заглушки в подборках")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeletePersonal(Guid id, CancellationToken cancellationToken)
+    {
+        var authorId = ActorId;
+        var place = await db.Places.FirstOrDefaultAsync(
+            p => p.Id == id && p.AuthorId == authorId, cancellationToken);
+
+        if (place is null)
+            return NotFound();
+
+        place.Delete(authorId);
+        await db.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
     [Authorize(Roles = nameof(UserRole.Editor))]
     [HttpPost]
     [EndpointSummary("Создать официальное место и добавить его в публичные подборки UnderEkat")]
@@ -55,10 +165,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
         Place place;
         try
         {
-            var location = new Coordinates(request.Latitude!.Value, request.Longitude!.Value);
-            place = new Place(authorId, request.Name, request.Description, location, request.Access, request.Guard, request.Address);
-            if (request.Tags is not null)
-                place.ChangeTags(authorId, request.Tags);
+            place = CreatePlace(authorId, request);
         }
         catch (ArgumentException exception)
         {
@@ -88,6 +195,15 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
         if (place.AuthorId != authorId)
             return Forbid();
 
+        return await UpdatePlaceAsync(place, authorId, request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Проверяет и сохраняет переданные поля места после проверки доступа
+    /// </summary>
+    private async Task<ActionResult<PlaceResponse>> UpdatePlaceAsync(
+        Place place, Guid authorId, UpdatePlaceRequest request, CancellationToken cancellationToken)
+    {
         if (request.Latitude.HasValue != request.Longitude.HasValue)
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Широту и долготу нужно передавать вместе");
 
@@ -109,5 +225,20 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
 
         await db.SaveChangesAsync(cancellationToken);
         return Ok(PublicReadService.ToResponse(place));
+    }
+
+    /// <summary>
+    /// Создает место из общих полей запроса от имени выбранного автора
+    /// </summary>
+    private static Place CreatePlace(Guid authorId, CreatePlaceRequest request)
+    {
+        var location = new Coordinates(request.Latitude!.Value, request.Longitude!.Value);
+        var place = new Place(authorId, request.Name, request.Description, location,
+            request.Access, request.Guard, request.Address);
+
+        if (request.Tags is not null)
+            place.ChangeTags(authorId, request.Tags);
+
+        return place;
     }
 }
