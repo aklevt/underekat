@@ -322,6 +322,52 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("sessions", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Infrastructure.ProductEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("VisitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visit_id");
+
+                    b.Property<Guid>("VisitorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visitor_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("VisitorId", "OccurredAt");
+
+                    b.ToTable("product_events", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Collection", b =>
                 {
                     b.OwnsMany("UnderEkat.Api.Domain.Entities.CollectionPlaceLink", "PlaceLinks", b1 =>

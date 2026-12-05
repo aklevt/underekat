@@ -3,6 +3,8 @@
 @password = LocalTestPassword123!
 @photoPlaceId = 66fb92a5-0a32-4fdd-a5e5-61ad7229e92f
 @sharedCollectionId = fd53334f-634a-4cd9-b068-0970bf709057
+@analyticsVisitorId = 71b354a5-b44d-4108-abda-a8952aee42b6
+@analyticsVisitId = e70e1d56-e01e-42d2-9114-c780d72a3348
 
 ### Получить CSRF-токен
 GET {{host}}/api/v1/auth/csrf
@@ -20,6 +22,19 @@ X-CSRF-TOKEN: {{csrfToken}}
 
 {
   "text": "Хочется больше меток со стрит-артом"
+}
+
+### Записать открытие карты без входа (204)
+POST {{host}}/api/v1/analytics/events
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+X-Analytics-Visitor-Id: {{analyticsVisitorId}}
+X-Analytics-Visit-Id: {{analyticsVisitId}}
+
+{
+  "id": "{{$uuid}}",
+  "name": "map_opened",
+  "payload": { "device": "desktop" }
 }
 
 ### Зарегистрироваться (201)
@@ -120,6 +135,8 @@ GET {{host}}/api/v1/places/favorites
 ### Добавить свою метку в избранное (204)
 PUT {{host}}/api/v1/places/favorites/{{personalPlaceId}}
 X-CSRF-TOKEN: {{csrfToken}}
+X-Analytics-Visitor-Id: {{analyticsVisitorId}}
+X-Analytics-Visit-Id: {{analyticsVisitId}}
 
 ### Убрать метку из избранного (204)
 DELETE {{host}}/api/v1/places/favorites/{{personalPlaceId}}

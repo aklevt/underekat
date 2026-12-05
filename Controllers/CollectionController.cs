@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.Enums;
@@ -175,12 +176,16 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
                 return NotFound();
 
             var placeIds = request?.PlaceIds?.Distinct().ToArray();
-            if (placeIds is not null)
-            {
-                var addedIds = placeIds.Except(collection.PlaceIds).ToArray();
-                if (addedIds.Length > 0 && !await CanAddPlacesAsync(ownerId, addedIds, cancellationToken))
-                    return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Некоторые метки недоступны для добавления");
-            }
+            var addedIds = placeIds?.Except(collection.PlaceIds).ToArray() ?? [];
+            if (addedIds.Length > 0 && !await CanAddPlacesAsync(ownerId, addedIds, cancellationToken))
+                return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Некоторые метки недоступны для добавления");
+
+            var wasPublic = collection.IsPublic;
+            var trackLink = (isPublic ?? wasPublic) && (!wasPublic || addedIds.Length > 0)
+                && ProductAnalytics.TryReadVisit(HttpContext, out _, out _);
+            var previousIds = collection.PlaceIds.ToArray();
+            var linkHadPlaces = trackLink && wasPublic
+                && await db.PublishedPlaces().AnyAsync(p => previousIds.Contains(p.Id), cancellationToken);
 
             if (request is not null)
             {
@@ -192,8 +197,12 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
             {
                 foreach (var removedId in collection.PlaceIds.Except(placeIds))
                     collection.RemovePlace(ownerId, removedId);
-                foreach (var addedId in placeIds.Except(collection.PlaceIds))
+                foreach (var addedId in addedIds)
+                {
                     collection.AddPlace(ownerId, addedId);
+                    ProductAnalytics.Record(db, HttpContext, ownerId, "place_added_to_collection",
+                        new { collectionId = id, placeId = addedId });
+                }
             }
 
             if (isPublic.HasValue)
@@ -204,6 +213,12 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
                 var finalIds = collection.PlaceIds.ToArray();
                 await db.Places.Where(p => finalIds.Contains(p.Id) && p.AuthorId == ownerId && !p.IsDeleted && !p.IsPublished)
                     .ExecuteUpdateAsync(update => update.SetProperty(p => p.IsPublished, true), cancellationToken);
+
+                if (trackLink && !linkHadPlaces
+                    && await db.PublishedPlaces().AnyAsync(p => finalIds.Contains(p.Id), cancellationToken))
+                {
+                    ProductAnalytics.Record(db, HttpContext, ownerId, "collection_link_available", new { collectionId = id });
+                }
             }
 
             await db.SaveChangesAsync(cancellationToken);

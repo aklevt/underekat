@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Infrastructure;
 
@@ -58,6 +59,12 @@ public class FavoritePlaceController(UnderEkatDbContext db) : ControllerBase
         var result = results.Single();
         if (result == 0)
             return NotFound();
+
+        if (result == 2)
+        {
+            ProductAnalytics.Record(db, HttpContext, userId, "favorite_added", new { placeId = id });
+            await db.SaveChangesAsync(cancellationToken);
+        }
 
         await transaction.CommitAsync(cancellationToken);
         return NoContent();

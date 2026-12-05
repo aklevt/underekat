@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Infrastructure;
 
@@ -49,8 +50,20 @@ public class SavedCollectionController(UnderEkatDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Save(Guid id, CancellationToken cancellationToken)
     {
-        var saved = await db.TrySaveCollectionAsync(ActorId, id, cancellationToken);
-        return saved ? NoContent() : NotFound();
+        var userId = ActorId;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var saved = await db.TrySaveCollectionAsync(userId, id, cancellationToken);
+        if (!saved.IsAvailable)
+            return NotFound();
+
+        if (saved.SavedNonempty)
+        {
+            ProductAnalytics.Record(db, HttpContext, userId, "collection_saved", new { collectionId = id });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return NoContent();
     }
 
     [HttpDelete("{id:guid}")]
