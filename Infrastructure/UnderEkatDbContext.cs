@@ -25,6 +25,14 @@ public class UnderEkatDbContext : DbContext
     }
 
     /// <summary>
+    /// Выбирает неудаленные места, опубликованные автором
+    /// </summary>
+    internal IQueryable<Place> PublicPlaces()
+    {
+        return Places.Where(place => place.IsPublished && !place.IsDeleted);
+    }
+
+    /// <summary>
     /// Вызывается EF Core для настройки таблиц мест, подборок и связей между ними
     /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -101,6 +109,7 @@ public class UnderEkatDbContext : DbContext
 
         place.ToTable("places");
         place.HasKey(p => p.Id);
+        place.Property(x => x.IsPublished).HasColumnName("is_published").HasDefaultValue(false);
         place.Property(p => p.Id).HasColumnName("id").ValueGeneratedNever();
         place.Property(p => p.AuthorId).HasColumnName("author_id");
         place.Property(p => p.CreatedAt).HasColumnName("created_at");
@@ -131,6 +140,7 @@ public class UnderEkatDbContext : DbContext
 
         collection.ToTable("collections");
         collection.HasKey(c => c.Id);
+        collection.Property(x => x.IsFeatured).HasColumnName("is_featured").HasDefaultValue(false);
         collection.Property(c => c.Id).HasColumnName("id").ValueGeneratedNever();
         collection.Property(c => c.OwnerId).HasColumnName("owner_id");
         collection.Property(c => c.Name).HasColumnName("name").HasMaxLength(55);

@@ -20,6 +20,17 @@ public class Place
     public PlaceAccess Access { get; private set; }
     public GuardStatus Guard { get; private set; }
     public IReadOnlyList<string> Tags { get; private set; } = [];
+    public bool IsPublished { get; private set; }
+
+    /// <summary>
+    /// Открывает метку для общего использования независимо от дальнейшей видимости подборки
+    /// </summary>
+    internal void Publish(Guid actorId)
+    {
+        EnsureCanChange(actorId);
+        IsPublished = true;
+    }
+
     public bool IsDeleted { get; private set; }
 
     /// <summary>

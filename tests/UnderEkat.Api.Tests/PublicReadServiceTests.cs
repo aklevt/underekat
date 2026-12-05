@@ -14,6 +14,9 @@ public class PublicReadServiceTests
         var officialPlace = new Place(SystemUsers.UnderEkatId, "House", "", new Coordinates(56, 60));
         var userPlace = new Place(editorId, "Tower", "", new Coordinates(56, 60));
         var collection = new Collection(editorId, "Walk");
+        officialPlace.Publish(SystemUsers.UnderEkatId);
+        userPlace.Publish(editorId);
+        collection.IsFeatured = true;
         collection.AddPlace(editorId, officialPlace.Id);
         collection.AddPlace(editorId, userPlace.Id);
         collection.ChangeVisibility(editorId, true);
@@ -36,11 +39,14 @@ public class PublicReadServiceTests
         var first = new Place(owner, "House", "", new Coordinates(56, 60));
         var second = new Place(owner, "Tower", "", new Coordinates(56, 60));
         var hidden = new Place(owner, "Bridge", "", new Coordinates(56, 60));
+        first.Publish(owner);
+        second.Publish(owner);
         first.ChangeTags(owner, ["Art", "Archive"]);
         second.ChangeTags(owner, ["ART", "River"]);
         hidden.ChangeTags(owner, ["Area"]);
 
         var collection = new Collection(owner, "Walk");
+        collection.IsFeatured = true;
         collection.AddPlace(owner, first.Id);
         collection.AddPlace(owner, second.Id);
         collection.ChangeVisibility(owner, true);
@@ -63,7 +69,7 @@ public class PublicReadServiceTests
 
     /// <summary>
     /// Проверяет, что API скрывает закрытые и удаленные подборки
-    /// Место видно, пока оно входит хотя бы в одну действующую публичную подборку
+    /// Опубликованное место доступно по id после закрытия и удаления подборок
     /// </summary>
     [Test]
     public async Task test_GetPlace_CollectionVisibility()
@@ -82,6 +88,9 @@ public class PublicReadServiceTests
         Assert.That(await service.GetPlaceAsync(place.Id), Is.Null);
         Assert.That(await service.GetPlacesAsync(null), Is.Empty);
 
+        place.Publish(ownerId);
+        first.IsFeatured = true;
+        second.IsFeatured = true;
         first.ChangeVisibility(ownerId, true);
         second.ChangeVisibility(ownerId, true);
 
@@ -99,8 +108,10 @@ public class PublicReadServiceTests
         Assert.That(await service.GetPlacesAsync(null), Has.Length.EqualTo(1));
 
         second.ChangeVisibility(ownerId, false);
+        second.ChangeVisibility(ownerId, true);
 
-        Assert.That(await service.GetPlaceAsync(place.Id), Is.Null);
+        Assert.That(await service.GetCollectionsAsync(), Is.Empty);
+        Assert.That(await service.GetPlaceAsync(place.Id), Is.Not.Null);
         Assert.That(await service.GetPlacesAsync(null), Is.Empty);
         Assert.That(await service.GetPlacesAsync("House"), Is.Empty);
         Assert.That(place.IsDeleted, Is.False);

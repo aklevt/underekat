@@ -14,6 +14,7 @@ public class Collection
     public string Description { get; private set; } = "";
     public string Icon { get; private set; } = "📍";
     public string? Tint { get; private set; }
+    public bool IsFeatured { get; internal set; }
     public bool IsPublic { get; private set; }
     public bool IsDeleted { get; private set; }
     public IReadOnlyList<CollectionPlaceLink> PlaceLinks { get; }
@@ -104,6 +105,7 @@ public class Collection
         if (actorId != OwnerId)
             throw new UnauthorizedAccessException("Удалять подборку может только владелец");
 
+        IsFeatured = false;
         IsDeleted = true;
     }
 
@@ -114,6 +116,8 @@ public class Collection
     {
         EnsureCanChange(actorId);
         IsPublic = isPublic;
+        if (!isPublic)
+            IsFeatured = false;
     }
 
     /// <summary>

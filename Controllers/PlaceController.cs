@@ -65,6 +65,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
         }
 
+        place.Publish(authorId);
         foreach (var collection in collections)
             collection.AddPlace(authorId, place.Id);
 

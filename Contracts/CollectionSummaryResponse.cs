@@ -10,4 +10,5 @@ public class CollectionSummaryResponse
     public string Description { get; set; } = "";
     public string Icon { get; set; } = "📍";
     public string? Tint { get; set; }
+    public bool IsPublic { get; set; }
 }

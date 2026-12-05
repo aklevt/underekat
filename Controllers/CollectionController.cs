@@ -14,7 +14,7 @@ namespace UnderEkat.Api.Controllers;
 public class CollectionController(PublicReadService readService, UnderEkatDbContext db) : ControllerBase
 {
     [HttpGet]
-    [EndpointSummary("Получить публичные подборки")]
+    [EndpointSummary("Получить подборки UnderEkat")]
     [ProducesResponseType<CollectionSummaryResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CollectionSummaryResponse[]>> GetAll()
     {
@@ -35,13 +35,15 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
                 Name = c.Name,
                 Description = c.Description,
                 Icon = c.Icon,
-                Tint = c.Tint
+                Tint = c.Tint,
+                IsPublic = c.IsPublic
             })
             .ToArrayAsync(cancellationToken);
     }
 
-    [HttpGet("{id}", Name = nameof(GetCollection))]
-    [EndpointSummary("Получить публичную подборку с местами по id")]
+    [HttpGet("{id:guid}", Name = nameof(GetCollection))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [EndpointSummary("Открыть подборку с местами по ссылке")]
     [ProducesResponseType<CollectionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CollectionResponse>> GetCollection(Guid id)

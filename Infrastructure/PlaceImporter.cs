@@ -108,6 +108,13 @@ public class PlaceImporter
                     throw new InvalidOperationException($"Для места {item.Id} не найдена подборка {collectionId}");
 
                 EnsureImportableCollection(collection);
+                var importedPlace = existingPlace ?? place;
+                if (collection.IsPublic && !importedPlace.IsPublished)
+                {
+                    importedPlace.Publish(authorId);
+                    linksChanged = true;
+                }
+
                 if (!collection.PlaceIds.Contains(place.Id))
                 {
                     collection.AddPlace(authorId, place.Id);
