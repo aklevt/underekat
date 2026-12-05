@@ -114,6 +114,17 @@ X-CSRF-TOKEN: {{csrfToken}}
 ### Все мои метки, в том числе без подборок (200)
 GET {{host}}/api/v1/places/mine
 
+### Получить избранные метки (200)
+GET {{host}}/api/v1/places/favorites
+
+### Добавить свою метку в избранное (204)
+PUT {{host}}/api/v1/places/favorites/{{personalPlaceId}}
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Убрать метку из избранного (204)
+DELETE {{host}}/api/v1/places/favorites/{{personalPlaceId}}
+X-CSRF-TOKEN: {{csrfToken}}
+
 ### Моя метка (200)
 GET {{host}}/api/v1/places/mine/{{personalPlaceId}}
 

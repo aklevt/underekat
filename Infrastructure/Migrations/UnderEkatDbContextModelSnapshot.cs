@@ -74,6 +74,23 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("collections", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.FavoritePlace", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("PlaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("place_id");
+
+                    b.HasKey("UserId", "PlaceId");
+
+                    b.HasIndex("PlaceId");
+
+                    b.ToTable("favorite_places", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Feedback", b =>
                 {
                     b.Property<Guid>("Id")
@@ -334,6 +351,21 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         });
 
                     b.Navigation("PlaceLinks");
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.FavoritePlace", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Feedback", b =>

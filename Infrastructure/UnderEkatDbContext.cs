@@ -20,6 +20,7 @@ public class UnderEkatDbContext : DbContext
     public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
     public DbSet<SavedCollection> SavedCollections => Set<SavedCollection>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<FavoritePlace> FavoritePlaces => Set<FavoritePlace>();
 
     /// <summary>
     /// Блокирует запись подборки до конца транзакции
@@ -80,6 +81,7 @@ public class UnderEkatDbContext : DbContext
         ConfigurePlacePhotos(modelBuilder);
         ConfigureSavedCollections(modelBuilder);
         ConfigureFeedback(modelBuilder);
+        ConfigureFavoritePlaces(modelBuilder);
     }
 
     /// <summary>
@@ -138,6 +140,17 @@ public class UnderEkatDbContext : DbContext
         feedback.Property(f => f.Text).HasColumnName("text").HasMaxLength(Feedback.MaxTextLength).IsRequired();
         feedback.Property(f => f.CreatedAt).HasColumnName("created_at");
         feedback.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureFavoritePlaces(ModelBuilder modelBuilder)
+    {
+        var favorite = modelBuilder.Entity<FavoritePlace>();
+        favorite.ToTable("favorite_places");
+        favorite.HasKey(f => new { f.UserId, f.PlaceId });
+        favorite.Property(f => f.UserId).HasColumnName("user_id");
+        favorite.Property(f => f.PlaceId).HasColumnName("place_id");
+        favorite.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+        favorite.HasOne<Place>().WithMany().HasForeignKey(f => f.PlaceId).OnDelete(DeleteBehavior.Cascade);
     }
 
     /// <summary>
