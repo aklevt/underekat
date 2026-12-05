@@ -132,6 +132,29 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
         return SavePersonalCollectionAsync(id, null, request.IsPublic!.Value, cancellationToken);
     }
 
+    [Authorize]
+    [HttpDelete("mine/{id:guid}")]
+    [EndpointSummary("Удалить свою подборку, сохранив ее метки")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeletePersonal(Guid id, CancellationToken cancellationToken)
+    {
+        var ownerId = ActorId;
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted, cancellationToken);
+        await db.LockCollectionAsync(id, ownerId, cancellationToken);
+        var collection = await db.Collections.FirstOrDefaultAsync(
+            c => c.Id == id && c.OwnerId == ownerId, cancellationToken);
+
+        if (collection is null)
+            return NotFound();
+
+        collection.Delete(ownerId);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>
     /// Сохраняет состав и доступ к подборке и публикует метки владельца, если подборка доступна по ссылке
     /// </summary>

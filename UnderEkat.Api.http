@@ -153,6 +153,13 @@ GET {{host}}/api/v1/places/mine/{{personalPlaceId}}
 ### Заглушка удаленной метки в своей подборке (200)
 GET {{host}}/api/v1/collections/mine/{{personalCollectionId}}
 
+### Удалить свою подборку (204)
+DELETE {{host}}/api/v1/collections/mine/{{personalCollectionId}}
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Запросить удаленную подборку (404)
+GET {{host}}/api/v1/collections/mine/{{personalCollectionId}}
+
 ### Сохранить чужую подборку с доступом по ссылке (204)
 PUT {{host}}/api/v1/collections/saved/{{sharedCollectionId}}
 X-CSRF-TOKEN: {{csrfToken}}
