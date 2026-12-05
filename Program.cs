@@ -115,7 +115,14 @@ public class Program
         }
 
         app.UseDefaultFiles();
-        app.UseStaticFiles();
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = context =>
+            {
+                if (Path.GetExtension(context.File.Name) is ".html" or ".js" or ".css")
+                    context.Context.Response.Headers.CacheControl = "no-cache";
+            }
+        });
 
         app.UseCors("LocalFrontend");
 
