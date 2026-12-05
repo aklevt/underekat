@@ -29,45 +29,6 @@ public class PublicReadServiceTests
     }
 
     /// <summary>
-    /// Проверяет поиск тегов по префиксу без учета регистра и порядок по числу меток с главной
-    /// Удаленные метки исключаются из подсказок
-    /// </summary>
-    [Test]
-    public async Task test_GetTags_HomePlaces()
-    {
-        var owner = Guid.NewGuid();
-        var first = new Place(owner, "House", "", new Coordinates(56, 60));
-        var second = new Place(owner, "Tower", "", new Coordinates(56, 60));
-        var hidden = new Place(owner, "Bridge", "", new Coordinates(56, 60));
-        first.Publish(owner);
-        second.Publish(owner);
-        first.ChangeTags(owner, ["Art", "Archive"]);
-        second.ChangeTags(owner, ["ART", "River"]);
-        hidden.ChangeTags(owner, ["Area"]);
-
-        var collection = new Collection(owner, "Walk");
-        collection.IsFeatured = true;
-        collection.AddPlace(owner, first.Id);
-        collection.AddPlace(owner, second.Id);
-        collection.ChangeVisibility(owner, true);
-        var other = new Collection(owner, "Buildings");
-        other.ChangeVisibility(owner, true);
-        other.AddPlace(owner, first.Id);
-        var source = new TestReadSource { Places = [first, second, hidden], Collections = [collection, other] };
-        var service = new PublicReadService(source);
-
-        var tags = await service.GetTagsAsync("aR", 10);
-        Assert.That(tags.Select(tag => tag.Name), Is.EqualTo(new[] { "Art", "Archive" }));
-        Assert.That(tags[0].Count, Is.EqualTo(2));
-        Assert.That(await service.GetTagsAsync(null, 1), Has.Length.EqualTo(1));
-
-        first.Delete(owner);
-        tags = await service.GetTagsAsync("ar", 10);
-        Assert.That(tags, Has.Length.EqualTo(1));
-        Assert.That(tags[0].Count, Is.EqualTo(1));
-    }
-
-    /// <summary>
     /// Проверяет, что подборки без доступа по ссылке и удаленные подборки скрыты
     /// Опубликованная метка доступна по id после отключения доступа по ссылке или удаления подборки
     /// </summary>

@@ -26,29 +26,6 @@ public class PublicReadService
             .ToArray();
     }
 
-    /// <summary>
-    /// Возвращает подсказки тегов и число меток с главной для каждого тега
-    /// </summary>
-    public async Task<TagSuggestionResponse[]> GetTagsAsync(string? prefix, int limit)
-    {
-        var homePlaces = await GetHomePlacesAsync();
-        var query = prefix?.Trim() ?? "";
-
-        var matchingTags = homePlaces
-            .SelectMany(place => place.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
-            .Where(tag => tag.StartsWith(query, StringComparison.OrdinalIgnoreCase));
-
-        var suggestions = matchingTags
-            .GroupBy(tag => tag, StringComparer.OrdinalIgnoreCase)
-            .Select(group => new TagSuggestionResponse(group.Key, group.Count()));
-
-        return suggestions
-            .OrderByDescending(tag => tag.Count)
-            .ThenBy(tag => tag.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(limit)
-            .ToArray();
-    }
-
     public async Task<PlaceResponse?> GetPlaceAsync(Guid id)
     {
         var places = await source.GetPlacesAsync([id]);
@@ -116,7 +93,7 @@ public class PublicReadService
     }
 
     /// <summary>
-    /// Загружает опубликованные метки подборок на главной для каталога и подсказок тегов
+    /// Загружает опубликованные метки подборок с главной
     /// </summary>
     private async Task<Place[]> GetHomePlacesAsync()
     {
