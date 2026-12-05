@@ -2,6 +2,7 @@
 @login = http_test_user
 @password = LocalTestPassword123!
 @photoPlaceId = 66fb92a5-0a32-4fdd-a5e5-61ad7229e92f
+@sharedCollectionId = fd53334f-634a-4cd9-b068-0970bf709057
 
 ### Получить CSRF-токен
 GET {{host}}/api/v1/auth/csrf
@@ -151,6 +152,17 @@ GET {{host}}/api/v1/places/mine/{{personalPlaceId}}
 
 ### Заглушка удаленной метки в своей подборке (200)
 GET {{host}}/api/v1/collections/mine/{{personalCollectionId}}
+
+### Сохранить чужую подборку с доступом по ссылке (204)
+PUT {{host}}/api/v1/collections/saved/{{sharedCollectionId}}
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Получить сохраненные подборки (200)
+GET {{host}}/api/v1/collections/saved
+
+### Убрать подборку из сохраненных (204)
+DELETE {{host}}/api/v1/collections/saved/{{sharedCollectionId}}
+X-CSRF-TOKEN: {{csrfToken}}
 
 ### Получить CSRF-токен перед выходом
 GET {{host}}/api/v1/auth/csrf

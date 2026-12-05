@@ -180,6 +180,23 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("place_photos", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.SavedCollection", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collection_id");
+
+                    b.HasKey("UserId", "CollectionId");
+
+                    b.HasIndex("CollectionId");
+
+                    b.ToTable("saved_collections", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -331,6 +348,21 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("UploadedById")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.SavedCollection", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.Collection", null)
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.UserSession", b =>

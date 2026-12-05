@@ -18,6 +18,7 @@ public class UnderEkatDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
+    public DbSet<SavedCollection> SavedCollections => Set<SavedCollection>();
 
     /// <summary>
     /// Блокирует запись подборки до конца транзакции
@@ -44,6 +45,29 @@ public class UnderEkatDbContext : DbContext
     }
 
     /// <summary>
+    /// Проверяет доступ по ссылке и сохраняет подборку
+    /// </summary>
+    internal async Task<bool> TrySaveCollectionAsync(Guid userId, Guid collectionId, CancellationToken cancellationToken)
+    {
+        // Повторное сохранение доступной подборки возвращает успех без создания дубля
+        var result = await Database.SqlQuery<bool>($"""
+            WITH available_collection AS (
+                SELECT id FROM collections
+                WHERE id = {collectionId} AND owner_id <> {userId} AND is_public AND NOT is_deleted
+                FOR SHARE
+            ),
+            saved AS (
+                INSERT INTO saved_collections (user_id, collection_id)
+                SELECT {userId}, id FROM available_collection
+                ON CONFLICT (user_id, collection_id) DO NOTHING
+            )
+            SELECT EXISTS (SELECT 1 FROM available_collection) AS "Value"
+            """).ToListAsync(cancellationToken);
+
+        return result.Single();
+    }
+
+    /// <summary>
     /// Вызывается EF Core для настройки таблиц мест, подборок и связей между ними
     /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -53,6 +77,7 @@ public class UnderEkatDbContext : DbContext
         ConfigureUsers(modelBuilder);
         ConfigureSessions(modelBuilder);
         ConfigurePlacePhotos(modelBuilder);
+        ConfigureSavedCollections(modelBuilder);
     }
 
     /// <summary>
@@ -88,6 +113,17 @@ public class UnderEkatDbContext : DbContext
         photo.HasIndex(p => new { p.PlaceId, p.ContentHash }).IsUnique().HasDatabaseName(UniquePhotoIndexName);
         photo.HasOne<Place>().WithMany().HasForeignKey(p => p.PlaceId).OnDelete(DeleteBehavior.Restrict);
         photo.HasOne<User>().WithMany().HasForeignKey(p => p.UploadedById).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureSavedCollections(ModelBuilder modelBuilder)
+    {
+        var saved = modelBuilder.Entity<SavedCollection>();
+        saved.ToTable("saved_collections");
+        saved.HasKey(s => new { s.UserId, s.CollectionId });
+        saved.Property(s => s.UserId).HasColumnName("user_id");
+        saved.Property(s => s.CollectionId).HasColumnName("collection_id");
+        saved.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        saved.HasOne<Collection>().WithMany().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Restrict);
     }
 
     /// <summary>
