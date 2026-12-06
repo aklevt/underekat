@@ -3,7 +3,6 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
-using UnderEkat.Api.Controllers;
 
 namespace UnderEkat.Api.Configuration;
 
@@ -72,7 +71,6 @@ public static class SecurityExtensions
                 policy.WithOrigins("http://localhost:18080")
                     .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
                     .WithHeaders("Content-Type", "X-CSRF-TOKEN", ProductAnalytics.VisitorHeader, ProductAnalytics.VisitHeader)
-                    .WithExposedHeaders(PlacePhotoController.CanEditPhotosHeader)
                     .AllowCredentials());
         });
 

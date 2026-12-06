@@ -12,9 +12,6 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/places/{placeId:guid}/photos")]
 public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoController> logger) : ControllerBase
 {
-    // Убрать заголовок и его настройку CORS, когда фронтенд будет показывать кнопки фото по праву редактирования метки
-    public const string CanEditPhotosHeader = "X-Can-Edit-Photos";
-
     private Guid? ActorId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
     private bool IsEditor => User.IsInRole(nameof(UserRole.Editor));
 
@@ -32,7 +29,6 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
         if (!canEdit && !await photos.IsPlacePublishedAsync(placeId, cancellationToken))
             return NotFound();
 
-        Response.Headers[CanEditPhotosHeader] = canEdit ? "true" : "false";
         var items = await photos.ListAsync(placeId, cancellationToken);
         return Ok(items.Select(ToResponse).ToArray());
     }
