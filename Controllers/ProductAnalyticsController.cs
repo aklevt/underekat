@@ -13,7 +13,7 @@ namespace UnderEkat.Api.Controllers;
 
 [ApiController]
 [AllowAnonymous]
-[Route("api/v1/analytics/events")]
+[Route("api/v1/events")]
 public class ProductAnalyticsController(UnderEkatDbContext db) : ControllerBase
 {
     [HttpPost]

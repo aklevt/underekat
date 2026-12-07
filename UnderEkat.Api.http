@@ -25,7 +25,7 @@ X-CSRF-TOKEN: {{csrfToken}}
 }
 
 ### Записать открытие карты без входа (204)
-POST {{host}}/api/v1/analytics/events
+POST {{host}}/api/v1/events
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrfToken}}
 X-Analytics-Visitor-Id: {{analyticsVisitorId}}
@@ -309,3 +309,9 @@ Accept: application/json
 
 ### Список фото опубликованной метки
 GET {{host}}/api/v1/places/{{photoPlaceId}}/photos
+
+### Открыть короткую ссылку по умолчанию (на /)
+GET {{host}}/s/urfu
+
+### Открыть короткую ссылку с переопределением (на указанную в .json страницу)
+GET {{host}}/s/cafe

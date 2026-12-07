@@ -17,6 +17,8 @@ public class Program
         var isPhotoImport = args.Length > 0 && args[0] == "import-photos";
         var builder = WebApplication.CreateBuilder(isImport || isPhotoImport ? [] : args);
 
+        builder.Configuration.AddJsonFile("shortlinks.json", optional: true, reloadOnChange: true);
+
         builder.Services.AddControllersWithViews().AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.Converters.Add(

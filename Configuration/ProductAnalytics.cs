@@ -9,6 +9,17 @@ internal static class ProductAnalytics
     internal const string VisitorHeader = "X-Analytics-Visitor-Id";
     internal const string VisitHeader = "X-Analytics-Visit-Id";
 
+    /// <summary>
+    /// Определяет тип устройства по полю User-Agent запроса
+    /// </summary>
+    internal static string ReadDevice(HttpContext context)
+    {
+        var userAgent = context.Request.Headers.UserAgent.ToString();
+        return userAgent.Contains("Mobile", StringComparison.OrdinalIgnoreCase)
+            || userAgent.Contains("Android", StringComparison.OrdinalIgnoreCase)
+            || userAgent.Contains("iPhone", StringComparison.OrdinalIgnoreCase) ? "mobile" : "desktop";
+    }
+
     internal static VisitInfo? ReadVisit(HttpContext context)
     {
         var headers = context.Request.Headers;
