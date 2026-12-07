@@ -29,7 +29,8 @@ public class FavoritePlaceController(UnderEkatDbContext db) : ControllerBase
             orderby place.Name, place.Id
             select place).ToArrayAsync(cancellationToken);
 
-        return places.Select(PublicReadService.ToResponse).ToArray();
+        var freshness = await db.GetFreshnessAsync(places.Select(place => place.Id).ToArray(), cancellationToken);
+        return places.Select(place => PublicReadService.ToResponse(place, freshness.GetValueOrDefault(place.Id))).ToArray();
     }
 
     [HttpPut("{id:guid}")]

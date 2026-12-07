@@ -52,7 +52,8 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
             .OrderBy(p => p.Name)
             .ThenBy(p => p.Id)
             .ToArrayAsync(cancellationToken);
-        return places.Select(PublicReadService.ToResponse).ToArray();
+        var freshness = await db.GetFreshnessAsync(places.Select(place => place.Id).ToArray(), cancellationToken);
+        return places.Select(place => PublicReadService.ToResponse(place, freshness.GetValueOrDefault(place.Id))).ToArray();
     }
 
     [Authorize]
@@ -70,7 +71,8 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
         if (place is null)
             return NotFound();
 
-        return Ok(PublicReadService.ToResponse(place));
+        var freshness = await db.GetFreshnessAsync([id], cancellationToken);
+        return Ok(PublicReadService.ToResponse(place, freshness.GetValueOrDefault(id)));
     }
 
     [Authorize]
@@ -116,9 +118,12 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
         ProductAnalytics.Record(db, HttpContext, authorId, "place_added_to_collection",
             new { collectionId = collection.Id, placeId = place.Id });
         db.Places.Add(place);
+        var check = new PlaceCheck(place.Id, authorId, true, DateTime.UtcNow);
+        db.PlaceChecks.Add(check);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return CreatedAtRoute(nameof(GetPersonalPlace), new { id = place.Id }, PublicReadService.ToResponse(place));
+        return CreatedAtRoute(nameof(GetPersonalPlace), new { id = place.Id },
+            PublicReadService.ToResponse(place, new PlaceFreshness(check.CheckedAt, true, 1)));
     }
 
     [Authorize]
@@ -190,8 +195,11 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
             collection.AddPlace(authorId, place.Id);
 
         db.Places.Add(place);
+        var check = new PlaceCheck(place.Id, ActorId, true, DateTime.UtcNow);
+        db.PlaceChecks.Add(check);
         await db.SaveChangesAsync(cancellationToken);
-        return CreatedAtRoute(nameof(GetPlace), new { id = place.Id }, PublicReadService.ToResponse(place));
+        return CreatedAtRoute(nameof(GetPlace), new { id = place.Id },
+            PublicReadService.ToResponse(place, new PlaceFreshness(check.CheckedAt, true, 1)));
     }
 
     [Authorize(Roles = nameof(UserRole.Editor))]
@@ -237,7 +245,8 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return Ok(PublicReadService.ToResponse(place));
+        var freshness = await db.GetFreshnessAsync([place.Id], cancellationToken);
+        return Ok(PublicReadService.ToResponse(place, freshness.GetValueOrDefault(place.Id)));
     }
 
     /// <summary>

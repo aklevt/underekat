@@ -121,5 +121,10 @@ public class PublicReadServiceTests
         {
             return Task.FromResult(Collections);
         }
+
+        public Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds)
+        {
+            return Task.FromResult<IReadOnlyDictionary<Guid, PlaceFreshness>>(new Dictionary<Guid, PlaceFreshness>());
+        }
     }
 }

@@ -31,4 +31,9 @@ public class EfPlaceReadSource : IPlaceReadSource
         return await db.Collections.AsNoTracking()
             .OrderBy(c => c.Name).ThenBy(c => c.Id).ToListAsync();
     }
+
+    public async Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds)
+    {
+        return await db.GetFreshnessAsync(placeIds);
+    }
 }

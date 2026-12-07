@@ -19,10 +19,11 @@ public class PublicReadService
     {
         var query = search?.Trim() ?? "";
         var places = await GetHomePlacesAsync();
+        var freshness = await source.GetFreshnessAsync(places.Select(place => place.Id).ToArray());
 
         return places
             .Where(place => place.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .Select(ToResponse)
+            .Select(place => ToResponse(place, freshness.GetValueOrDefault(place.Id)))
             .ToArray();
     }
 
@@ -34,7 +35,8 @@ public class PublicReadService
         if (place == null || place.IsDeleted || !place.IsPublished)
             return null;
 
-        return ToResponse(place);
+        var freshness = await source.GetFreshnessAsync([id]);
+        return ToResponse(place, freshness.GetValueOrDefault(id));
     }
 
     public async Task<CollectionSummaryResponse[]> GetHomeCollectionsAsync()
@@ -78,6 +80,7 @@ public class PublicReadService
     internal async Task<CollectionResponse> ToCollectionResponseAsync(Collection collection, Guid? readerId = null)
     {
         var places = (await source.GetPlacesAsync(collection.PlaceIds)).ToDictionary(place => place.Id);
+        var freshness = await source.GetFreshnessAsync(places.Keys.ToArray());
 
         return new CollectionResponse
         {
@@ -88,7 +91,7 @@ public class PublicReadService
             Tint = collection.Tint,
             IsPublic = collection.IsPublic,
             Places = collection.PlaceIds.Select(placeId =>
-                ToCollectionPlace(placeId, places.GetValueOrDefault(placeId), readerId)).ToArray()
+                ToCollectionPlace(placeId, places.GetValueOrDefault(placeId), readerId, freshness.GetValueOrDefault(placeId))).ToArray()
         };
     }
 
@@ -108,7 +111,7 @@ public class PublicReadService
     /// Возвращает место подборки или заглушку без подробностей
     /// </summary>
     private static CollectionPlaceResponse ToCollectionPlace(
-        Guid placeId, Place? place, Guid? readerId)
+        Guid placeId, Place? place, Guid? readerId, PlaceFreshness? freshness)
     {
         if (place == null || place.IsDeleted)
         {
@@ -131,12 +134,13 @@ public class PublicReadService
         return new CollectionPlaceResponse
         {
             Id = placeId,
-            Place = ToResponse(place)
+            Place = ToResponse(place, freshness)
         };
     }
 
-    internal static PlaceResponse ToResponse(Place place)
+    internal static PlaceResponse ToResponse(Place place, PlaceFreshness? freshness = null)
     {
+        freshness ??= PlaceFreshness.None;
         return new PlaceResponse
         {
             Id = place.Id,
@@ -150,7 +154,10 @@ public class PublicReadService
             Tags = place.Tags.ToArray(),
             IsPublished = place.IsPublished,
             IsOfficial = place.AuthorId == SystemUsers.UnderEkatId,
-            CreatedAt = place.CreatedAt
+            CreatedAt = place.CreatedAt,
+            LastCheckedAt = freshness.LastCheckedAt,
+            LastCheckOk = freshness.LastCheckOk,
+            ConfirmationCount = freshness.ConfirmationCount
         };
     }
 }

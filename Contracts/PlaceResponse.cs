@@ -19,4 +19,7 @@ public class PlaceResponse
     public bool IsPublished { get; set; }
     public bool IsOfficial { get; set; }
     public DateTime? CreatedAt { get; set; }
+    public DateTime? LastCheckedAt { get; set; }
+    public bool? LastCheckOk { get; set; }
+    public int ConfirmationCount { get; set; }
 }

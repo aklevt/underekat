@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using UnderEkat.Api.Application;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.Enums;
 
@@ -21,6 +22,7 @@ public class UnderEkatDbContext : DbContext
     public DbSet<SavedCollection> SavedCollections => Set<SavedCollection>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<FavoritePlace> FavoritePlaces => Set<FavoritePlace>();
+    public DbSet<PlaceCheck> PlaceChecks => Set<PlaceCheck>();
     internal DbSet<ProductEvent> ProductEvents => Set<ProductEvent>();
 
     /// <summary>
@@ -45,6 +47,22 @@ public class UnderEkatDbContext : DbContext
     internal IQueryable<Place> PublishedPlaces()
     {
         return Places.Where(place => place.IsPublished && !place.IsDeleted);
+    }
+
+    /// <summary>
+    /// Считает актуальность по оценкам для переданных мест, места без оценок в результат не входят
+    /// </summary>
+    internal async Task<Dictionary<Guid, PlaceFreshness>> GetFreshnessAsync(
+        Guid[] placeIds, CancellationToken cancellationToken = default)
+    {
+        var checks = await PlaceChecks.AsNoTracking()
+            .Where(check => placeIds.Contains(check.PlaceId)).ToListAsync(cancellationToken);
+
+        return checks.GroupBy(check => check.PlaceId).ToDictionary(group => group.Key, group =>
+        {
+            var last = group.MaxBy(check => check.CheckedAt)!;
+            return new PlaceFreshness(last.CheckedAt, last.Ok, group.Count(check => check.Ok));
+        });
     }
 
     /// <summary>
@@ -95,6 +113,7 @@ public class UnderEkatDbContext : DbContext
         ConfigureSavedCollections(modelBuilder);
         ConfigureFeedback(modelBuilder);
         ConfigureFavoritePlaces(modelBuilder);
+        ConfigurePlaceChecks(modelBuilder);
         ConfigureProductEvents(modelBuilder);
     }
 
@@ -165,6 +184,19 @@ public class UnderEkatDbContext : DbContext
         favorite.Property(f => f.PlaceId).HasColumnName("place_id");
         favorite.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
         favorite.HasOne<Place>().WithMany().HasForeignKey(f => f.PlaceId).OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigurePlaceChecks(ModelBuilder modelBuilder)
+    {
+        var check = modelBuilder.Entity<PlaceCheck>();
+        check.ToTable("place_checks");
+        check.HasKey(c => new { c.PlaceId, c.UserId });
+        check.Property(c => c.PlaceId).HasColumnName("place_id");
+        check.Property(c => c.UserId).HasColumnName("user_id");
+        check.Property(c => c.Ok).HasColumnName("ok");
+        check.Property(c => c.CheckedAt).HasColumnName("checked_at");
+        check.HasOne<Place>().WithMany().HasForeignKey(c => c.PlaceId).OnDelete(DeleteBehavior.Cascade);
+        check.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 
     private static void ConfigureProductEvents(ModelBuilder modelBuilder)

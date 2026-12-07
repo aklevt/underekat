@@ -177,6 +177,31 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("places", (string)null);
                 });
 
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.PlaceCheck", b =>
+                {
+                    b.Property<Guid>("PlaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("place_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<bool>("Ok")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ok");
+
+                    b.HasKey("PlaceId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("place_checks", (string)null);
+                });
+
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.PlacePhoto", b =>
                 {
                     b.Property<Guid>("Id")
@@ -446,6 +471,21 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                         });
 
                     b.Navigation("Location")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.PlaceCheck", b =>
+                {
+                    b.HasOne("UnderEkat.Api.Domain.Entities.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UnderEkat.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

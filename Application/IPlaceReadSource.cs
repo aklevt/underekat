@@ -13,4 +13,9 @@ public interface IPlaceReadSource
     Task<IReadOnlyList<Place>> GetPlacesAsync(IReadOnlyCollection<Guid>? ids = null);
 
     Task<IReadOnlyList<Collection>> GetCollectionsAsync();
+
+    /// <summary>
+    /// Возвращает актуальность мест по оценкам, места без оценок в результат не входят
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds);
 }
