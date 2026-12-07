@@ -9,6 +9,9 @@ namespace UnderEkat.Api.Application;
 /// </summary>
 public class AuthService
 {
+    private const int MinPasswordLength = 8;
+    private const int MaxPasswordLength = 128;
+
     private readonly IUserRepository users;
     private readonly IUserSessionRepository sessions;
     private readonly IPasswordHasher<string> passwordHasher;
@@ -31,8 +34,9 @@ public class AuthService
         if (string.IsNullOrWhiteSpace(password))
             throw new ArgumentException("Пароль не может быть пустым", nameof(password));
 
-        if (password.Length < 12 || password.Length > 128)
-            throw new ArgumentException("Пароль должен содержать от 12 до 128 символов", nameof(password));
+        if (password.Length < MinPasswordLength || password.Length > MaxPasswordLength)
+            throw new ArgumentException(
+                $"Пароль должен содержать от {MinPasswordLength} до {MaxPasswordLength} символов", nameof(password));
 
         if (await users.ExistsAsync(login.ToLowerInvariant()))
             throw new LoginAlreadyTakenException();

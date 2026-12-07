@@ -94,7 +94,7 @@ public class AuthRegistrationTests
         Assert.That(users.SavedUser, Is.Null);
     }
 
-    [TestCase(12)]
+    [TestCase(8)]
     [TestCase(128)]
     public async Task test_Register_PasswordLength(int length)
     {
