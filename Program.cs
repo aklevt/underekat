@@ -15,20 +15,34 @@ public class Program
     {
         var isImport = args.Length > 0 && args[0] == "import";
         var isPhotoImport = args.Length > 0 && args[0] == "import-photos";
-        var builder = WebApplication.CreateBuilder(isImport || isPhotoImport ? [] : args);
-
-        builder.Configuration.AddJsonFile("shortlinks.json", optional: true, reloadOnChange: true);
-
-        builder.Services.AddControllersWithViews().AddJsonOptions(options =>
+        var options = new WebApplicationOptions
         {
-            options.JsonSerializerOptions.Converters.Add(
-                new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
-        });
+            Args = isImport || isPhotoImport ? [] : args,
+            ContentRootPath = AppContext.BaseDirectory
+        };
+        var builder = WebApplication.CreateBuilder(options);
+
+        builder.Configuration
+            .AddJsonFile("shortlinks.json", optional: true, reloadOnChange: true)
+            .AddJsonFile("/opt/underekat/config/shortlinks.json", optional: true, reloadOnChange: true);
+
+        builder
+            .Services.AddControllersWithViews()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter(
+                        JsonNamingPolicy.SnakeCaseLower,
+                        allowIntegerValues: false
+                    )
+                );
+            });
         builder.Services.AddOpenApi();
         builder.Services.AddApiRequestSecurity(builder.Environment);
         builder.Services.AddDbContext<UnderEkatDbContext>(options =>
         {
-            var connectionString = builder.Configuration.GetConnectionString("Postgres")
+            var connectionString =
+                builder.Configuration.GetConnectionString("Postgres")
                 ?? throw new InvalidOperationException("Не настроено подключение к PostgreSQL");
             options.UseNpgsql(connectionString);
         });
@@ -60,7 +74,8 @@ public class Program
                 await db.Database.MigrateAsync();
                 Console.WriteLine("Миграции применены");
             }
-            catch (Exception exception) when (exception is NpgsqlException or InvalidOperationException)
+            catch (Exception exception)
+                when (exception is NpgsqlException or InvalidOperationException)
             {
                 Console.Error.WriteLine("Не удалось применить миграции к БД");
                 Environment.ExitCode = 1;
@@ -71,24 +86,36 @@ public class Program
         if (isImport)
         {
             var flags = args.Skip(2).ToArray();
-            if (args.Length < 2 || args[1].StartsWith("--", StringComparison.Ordinal)
+            if (
+                args.Length < 2
+                || args[1].StartsWith("--", StringComparison.Ordinal)
                 || flags.Any(flag => flag != "--dry-run" && flag != "--upsert")
-                || flags.Distinct().Count() != flags.Length)
+                || flags.Distinct().Count() != flags.Length
+            )
             {
                 Console.Error.WriteLine("Формат import places.json [--upsert] [--dry-run]");
                 Environment.ExitCode = 1;
                 return;
             }
 
-            await ImportPlacesAsync(app.Services, args[1], flags.Contains("--dry-run"), flags.Contains("--upsert"));
+            await ImportPlacesAsync(
+                app.Services,
+                args[1],
+                flags.Contains("--dry-run"),
+                flags.Contains("--upsert")
+            );
 
             return;
         }
 
         if (isPhotoImport)
         {
-            if (args.Length < 2 || args.Length > 3 || args[1].StartsWith("--", StringComparison.Ordinal)
-                || (args.Length == 3 && args[2] != "--dry-run"))
+            if (
+                args.Length < 2
+                || args.Length > 3
+                || args[1].StartsWith("--", StringComparison.Ordinal)
+                || (args.Length == 3 && args[2] != "--dry-run")
+            )
             {
                 Console.Error.WriteLine("Формат import-photos каталог [--dry-run]");
                 Environment.ExitCode = 1;
@@ -117,14 +144,16 @@ public class Program
         }
 
         app.UseDefaultFiles();
-        app.UseStaticFiles(new StaticFileOptions
-        {
-            OnPrepareResponse = context =>
+        app.UseStaticFiles(
+            new StaticFileOptions
             {
-                if (Path.GetExtension(context.File.Name) is ".html" or ".js" or ".css")
-                    context.Context.Response.Headers.CacheControl = "no-cache";
+                OnPrepareResponse = context =>
+                {
+                    if (Path.GetExtension(context.File.Name) is ".html" or ".js" or ".css")
+                        context.Context.Response.Headers.CacheControl = "no-cache";
+                },
             }
-        });
+        );
 
         app.UseCors("LocalFrontend");
         app.UseRateLimiter();
@@ -134,10 +163,42 @@ public class Program
 
         app.MapControllers();
 
+        app.MapFallback(async context =>
+        {
+            var path = context.Request.Path;
+            if (path.StartsWithSegments("/api")
+                || path.Equals("/dev/null", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
+            if (path == "/" || path.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
+            {
+                var indexFile = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+                if (indexFile.Exists && indexFile.PhysicalPath is not null)
+                {
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    context.Response.Headers.CacheControl = "no-cache";
+                    await context.Response.SendFileAsync(indexFile.PhysicalPath);
+                    return;
+                }
+
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
+            context.Response.Redirect("/");
+        });
+
         app.Run();
     }
 
-    private static async Task ImportPhotosAsync(IServiceProvider services, string directory, bool dryRun)
+    private static async Task ImportPhotosAsync(
+        IServiceProvider services,
+        string directory,
+        bool dryRun
+    )
     {
         await using var scope = services.CreateAsyncScope();
         try
@@ -146,7 +207,13 @@ public class Program
             var errors = await importer.ImportAsync(directory, dryRun, CancellationToken.None);
             Environment.ExitCode = errors == 0 ? 0 : 1;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NpgsqlException or DbUpdateException)
+        catch (Exception exception)
+            when (exception
+                      is IOException
+                      or UnauthorizedAccessException
+                      or NpgsqlException
+                      or DbUpdateException
+                 )
         {
             Console.Error.WriteLine($"Не удалось завершить импорт фото: {exception.Message}");
             Environment.ExitCode = 1;
@@ -156,22 +223,43 @@ public class Program
     /// <summary>
     /// Проверяет или импортирует места из файла и выводит результат
     /// </summary>
-    private static async Task ImportPlacesAsync(IServiceProvider services, string filePath, bool dryRun, bool upsert)
+    private static async Task ImportPlacesAsync(
+        IServiceProvider services,
+        string filePath,
+        bool dryRun,
+        bool upsert
+    )
     {
         await using var scope = services.CreateAsyncScope();
         try
         {
             var importer = scope.ServiceProvider.GetRequiredService<PlaceImporter>();
             var result = await importer.ImportAsync(filePath, dryRun, upsert);
-            Console.WriteLine(dryRun ? $"К добавлению мест: {result.AddedPlaces}" : $"Добавлено мест: {result.AddedPlaces}");
-            Console.WriteLine(dryRun ? $"К добавлению подборок: {result.AddedCollections}" : $"Добавлено подборок: {result.AddedCollections}");
+            Console.WriteLine(
+                dryRun
+                    ? $"К добавлению мест: {result.AddedPlaces}"
+                    : $"Добавлено мест: {result.AddedPlaces}"
+            );
+            Console.WriteLine(
+                dryRun
+                    ? $"К добавлению подборок: {result.AddedCollections}"
+                    : $"Добавлено подборок: {result.AddedCollections}"
+            );
             if (upsert)
             {
-                Console.WriteLine(dryRun ? $"К обновлению мест: {result.UpdatedPlaces.Count}" : $"Обновлено мест: {result.UpdatedPlaces.Count}");
+                Console.WriteLine(
+                    dryRun
+                        ? $"К обновлению мест: {result.UpdatedPlaces.Count}"
+                        : $"Обновлено мест: {result.UpdatedPlaces.Count}"
+                );
                 foreach (var place in result.UpdatedPlaces)
                     Console.WriteLine($"- {place}");
             }
-            Console.WriteLine(upsert ? $"Без изменений: {result.SkippedPlaces}" : $"Уже есть мест: {result.SkippedPlaces}");
+            Console.WriteLine(
+                upsert
+                    ? $"Без изменений: {result.SkippedPlaces}"
+                    : $"Уже есть мест: {result.SkippedPlaces}"
+            );
             if (dryRun)
                 Console.WriteLine("База данных не изменена");
         }
@@ -185,7 +273,7 @@ public class Program
                 DbUpdateException => "Не удалось сохранить данные импорта в БД",
                 NpgsqlException => "Не удалось выполнить запрос к БД",
                 ArgumentException or InvalidOperationException => exception.Message,
-                _ => null
+                _ => null,
             };
 
             if (message is null)

@@ -21,7 +21,7 @@ public class ShortLinkController(UnderEkatDbContext db, IConfiguration configura
     public async Task<IActionResult> RedirectSlug(string slug, CancellationToken cancellationToken)
     {
         var normalizedSlug = slug.Trim().ToLowerInvariant();
-        if (!ValidSlug.IsMatch(normalizedSlug) || IsBot(Request.Headers.UserAgent.ToString()))
+        if (!ValidSlug.IsMatch(normalizedSlug))
             return Redirect("/");
 
         var targetUrl = "/";
@@ -81,10 +81,5 @@ public class ShortLinkController(UnderEkatDbContext db, IConfiguration configura
     private static bool IsSafeTargetUrl(string targetUrl)
     {
         return targetUrl.StartsWith('/') && !targetUrl.StartsWith("//");
-    }
-
-    private static bool IsBot(string userAgent)
-    {
-        return string.IsNullOrWhiteSpace(userAgent);
     }
 }

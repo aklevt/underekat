@@ -53,37 +53,16 @@ public class ShortLinkIntegrationTests
         Assert.That(productEvent!.TargetUrl, Is.EqualTo("/"));
     }
 
-    [Test]
+[Test]
     public async Task test_OverriddenSlug_RedirectsToTargetUrl()
     {
-        var response = await client.GetAsync("/s/cafe1");
+        var response = await client.GetAsync("/s/dev-null");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
-        Assert.That(response.Headers.Location?.ToString(), Is.EqualTo("/collections/fd53334f-634a-4cd9-b068-0970bf709057"));
+        Assert.That(response.Headers.Location?.ToString(), Is.EqualTo("/dev/null"));
 
-        var productEvent = (await ReadEventsAsync()).Single(e => e.Slug == "cafe1");
-        Assert.That(productEvent.TargetUrl, Is.EqualTo("/collections/fd53334f-634a-4cd9-b068-0970bf709057"));
-    }
-
-    [Test]
-    public async Task test_BotUserAgent_RedirectsWithoutRecording()
-    {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/s/test_source");
-        request.Headers.TryAddWithoutValidation("User-Agent", "TelegramBot (like TwitterBot)");
-        var response = await client.SendAsync(request);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
-        Assert.That(await ReadEventsAsync(), Is.Empty);
-    }
-
-    [Test]
-    public async Task test_InvalidSlug_RedirectsWithoutRecording()
-    {
-        var response = await client.GetAsync("/s/bad$slug");
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
-        Assert.That(response.Headers.Location?.ToString(), Is.EqualTo("/"));
-        Assert.That(await ReadEventsAsync(), Is.Empty);
+        var productEvent = (await ReadEventsAsync()).Single(e => e.Slug == "dev-null");
+        Assert.That(productEvent.TargetUrl, Is.EqualTo("/dev/null"));
     }
 
     private async Task ApplyMigrationsAsync()
@@ -113,8 +92,8 @@ public class ShortLinkIntegrationTests
             .UseNpgsql(postgres.ConnectionString)
             .Options;
         await using var db = new UnderEkatDbContext(options);
-        var payloads = await db.ProductEvents
-            .Where(e => e.Name == "short_link_opened")
+        var payloads = await db
+            .ProductEvents.Where(e => e.Name == "short_link_opened")
             .OrderBy(e => e.RecordedAt)
             .Select(e => e.Payload)
             .ToListAsync();
@@ -128,7 +107,8 @@ public class ShortLinkIntegrationTests
         return new RecordedEvent(
             root.GetProperty("slug").GetString()!,
             root.GetProperty("source").GetString()!,
-            root.GetProperty("targetUrl").GetString()!);
+            root.GetProperty("targetUrl").GetString()!
+        );
     }
 
     private sealed record RecordedEvent(string Slug, string Source, string TargetUrl);

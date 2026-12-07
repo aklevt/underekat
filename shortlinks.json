@@ -2,6 +2,9 @@
   "ShortLinks": {
     "cafe": {
       "TargetUrl": "/#place=3d3faf68-f927-41db-be0c-80ac0a8bcf97"
+    },
+    "dev-null": {
+      "TargetUrl": "/dev/null"
     }
   }
 }
