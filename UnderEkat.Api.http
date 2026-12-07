@@ -142,6 +142,32 @@ X-Analytics-Visit-Id: {{analyticsVisitId}}
 DELETE {{host}}/api/v1/places/favorites/{{personalPlaceId}}
 X-CSRF-TOKEN: {{csrfToken}}
 
+### Оценить актуальность своей метки (200)
+PUT {{host}}/api/v1/places/{{personalPlaceId}}/vote
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "ok": true
+}
+
+### Оценить актуальность другой метки как неактуальную (200)
+PUT {{host}}/api/v1/places/{{photoPlaceId}}/vote
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "ok": false
+}
+
+### Отменить свою оценку актуальности (200)
+DELETE {{host}}/api/v1/places/{{personalPlaceId}}/vote
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Получить свои оценки актуальности (200)
+GET {{host}}/api/v1/places/votes/mine
+Accept: application/json
+
 ### Моя метка (200)
 GET {{host}}/api/v1/places/mine/{{personalPlaceId}}
 
