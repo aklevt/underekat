@@ -10,6 +10,8 @@ public static class SecurityExtensions
 {
     internal const string FeedbackRateLimitPolicy = "Feedback";
     internal const string AnalyticsRateLimitPolicy = "ProductAnalytics";
+    internal const string LoginRateLimitPolicy = "Login";
+    internal const string RegisterRateLimitPolicy = "Register";
 
     public static IServiceCollection AddApiRequestSecurity(this IServiceCollection services,
         IHostEnvironment environment)
@@ -53,6 +55,22 @@ public static class SecurityExtensions
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 180,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+            options.AddPolicy(LoginRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 200,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+            options.AddPolicy(RegisterRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 100,
                         Window = TimeSpan.FromMinutes(1)
                     }));
         });

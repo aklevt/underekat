@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using UnderEkat.Api.Application;
 using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
@@ -113,7 +112,6 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     [ProducesResponseType<CollectionSummaryResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> UpdatePersonal(
         Guid id, UpdateCollectionRequest request, CancellationToken cancellationToken)
     {
@@ -126,7 +124,6 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> ChangePersonalLinkAccess(
         Guid id, ChangeCollectionVisibilityRequest request, CancellationToken cancellationToken)
     {
@@ -228,12 +225,6 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
         catch (ArgumentException exception)
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
-        catch (Exception exception) when (
-            exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure } ||
-            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure })
-        {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Подборка изменилась. Откройте ее снова");
         }
     }
 
