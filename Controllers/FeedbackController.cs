@@ -2,16 +2,15 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using UnderEkat.Api.Application;
 using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
-using UnderEkat.Api.Domain.Entities;
-using UnderEkat.Api.Infrastructure;
 
 namespace UnderEkat.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/feedback")]
-public class FeedbackController(UnderEkatDbContext db) : ControllerBase
+public class FeedbackController(FeedbackService feedbacks) : ControllerBase
 {
     [AllowAnonymous]
     [HttpPost]
@@ -23,18 +22,15 @@ public class FeedbackController(UnderEkatDbContext db) : ControllerBase
     public async Task<IActionResult> Create(CreateFeedbackRequest request, CancellationToken cancellationToken)
     {
         Guid? userId = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
-        Feedback feedback;
         try
         {
-            feedback = new Feedback(request.Text, userId);
+            await feedbacks.SubmitAsync(request.Text, userId, cancellationToken);
         }
         catch (ArgumentException exception)
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
         }
 
-        db.Feedbacks.Add(feedback);
-        await db.SaveChangesAsync(cancellationToken);
         return NoContent();
     }
 }

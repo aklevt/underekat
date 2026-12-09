@@ -15,16 +15,24 @@ public class ArchitectureTests
 
     [TestCase("Domain", "Application")]
     [TestCase("Domain", "Infrastructure")]
-    [TestCase("Domain", "Contracts")]
     [TestCase("Domain", "Controllers")]
+    [TestCase("Domain", "Contracts")]
+    [TestCase("Domain", "Configuration")]
     [TestCase("Application", "Infrastructure")]
     [TestCase("Application", "Controllers")]
+    [TestCase("Application", "Configuration")]
     [TestCase("Infrastructure", "Controllers")]
-    [TestCase("Controllers", "Infrastructure"), Ignore("В процессе рефакторинга")]
+    [TestCase("Infrastructure", "Contracts", Ignore = "PlaceImportData")]
+    [TestCase("Infrastructure", "Configuration")]
+    [TestCase("Contracts", "Application")]
+    [TestCase("Contracts", "Infrastructure")]
+    [TestCase("Contracts", "Controllers")]
+    [TestCase("Contracts", "Configuration")]
+    [TestCase("Controllers", "Infrastructure", Ignore = "In progress")]
     public void test_Layer_ForbiddenDependency(string layer, string forbidden)
     {
         var result = Types.InAssembly(ApiAssembly)
-            .That().ResideInNamespace($"{Root}.{layer}")
+            .That().ResideInNamespaceStartingWith($"{Root}.{layer}")
             .ShouldNot().HaveDependencyOn($"{Root}.{forbidden}")
             .GetResult();
 

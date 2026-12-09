@@ -55,6 +55,8 @@ public class Program
         builder.Services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
         builder.Services.AddScoped<IUserSessionRepository, EfUserSessionRepository>();
         builder.Services.AddScoped<AuthService>();
+        builder.Services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
+        builder.Services.AddScoped<FeedbackService>();
 
         var app = builder.Build();
 
