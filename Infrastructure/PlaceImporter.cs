@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Domain.Entities;
 
 namespace UnderEkat.Api.Infrastructure;

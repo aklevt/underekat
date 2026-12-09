@@ -1,7 +1,7 @@
 using UnderEkat.Api.Domain.Enums;
 using UnderEkat.Api.Domain.ValueObjects;
 
-namespace UnderEkat.Api.Contracts;
+namespace UnderEkat.Api.Infrastructure;
 
 /// <summary>
 /// Данные JSON-файла для импорта мест и подборок

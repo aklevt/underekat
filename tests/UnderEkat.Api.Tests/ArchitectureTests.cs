@@ -22,7 +22,7 @@ public class ArchitectureTests
     [TestCase("Application", "Controllers")]
     [TestCase("Application", "Configuration")]
     [TestCase("Infrastructure", "Controllers")]
-    [TestCase("Infrastructure", "Contracts", Ignore = "PlaceImportData")]
+    [TestCase("Infrastructure", "Contracts")]
     [TestCase("Infrastructure", "Configuration")]
     [TestCase("Contracts", "Application")]
     [TestCase("Contracts", "Infrastructure")]
