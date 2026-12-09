@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
@@ -48,7 +47,7 @@ public class ShortLinkController(UnderEkatDbContext db, IConfiguration configura
             visitId = headerVisitId;
         }
 
-        Guid? userId = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : (Guid?)null;
+        var userId = User.FindUserId();
 
         var ua = Request.Headers.UserAgent.ToString();
         var shortUa = ua.Length > 150 ? ua[..150] : ua;

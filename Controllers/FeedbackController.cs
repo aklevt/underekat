@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,7 +20,7 @@ public class FeedbackController(FeedbackService feedbacks) : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Create(CreateFeedbackRequest request, CancellationToken cancellationToken)
     {
-        Guid? userId = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        var userId = User.FindUserId();
         try
         {
             await feedbacks.SubmitAsync(request.Text, userId, cancellationToken);

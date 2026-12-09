@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,7 +24,7 @@ public class ProductAnalyticsController(UnderEkatDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Record(CreateProductEventRequest request, CancellationToken cancellationToken)
     {
-        Guid? userId = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        var userId = User.FindUserId();
         if (request.Id == Guid.Empty || !ProductAnalytics.TryReadVisit(HttpContext, out var visitorId, out var visitId)
             || (request.Name == "account_signed_in" && userId is null) || !TryReadPayload(request, out var payload))
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Некорректное событие аналитики");

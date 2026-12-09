@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,8 +15,6 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/places")]
 public class PlaceController(PublicReadService readService, UnderEkatDbContext db) : ControllerBase
 {
-    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
     [HttpGet("{id}", Name = nameof(GetPlace))]
     [EndpointSummary("Получить опубликованную метку по id")]
     [ProducesResponseType<PlaceResponse>(StatusCodes.Status200OK)]
@@ -46,7 +43,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
     [EndpointSummary("Получить все свои места, в том числе без подборок")]
     public async Task<PlaceResponse[]> GetPersonalPlaces(CancellationToken cancellationToken)
     {
-        var ownerId = ActorId;
+        var ownerId = User.GetUserId();
         var places = await db.Places.AsNoTracking()
             .Where(p => p.AuthorId == ownerId && !p.IsDeleted)
             .OrderBy(p => p.Name)
@@ -64,7 +61,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PlaceResponse>> GetPersonalPlace(Guid id, CancellationToken cancellationToken)
     {
-        var authorId = ActorId;
+        var authorId = User.GetUserId();
         var place = await db.Places.AsNoTracking().FirstOrDefaultAsync(
             p => p.Id == id && p.AuthorId == authorId && !p.IsDeleted, cancellationToken);
 
@@ -83,7 +80,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
     public async Task<ActionResult<PlaceResponse>> CreatePersonal(
         CreatePersonalPlaceRequest request, CancellationToken cancellationToken)
     {
-        var authorId = ActorId;
+        var authorId = User.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.LockCollectionAsync(request.CollectionId.GetValueOrDefault(), authorId, cancellationToken);
         var collection = await db.Collections.FirstOrDefaultAsync(
@@ -135,7 +132,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
     public async Task<ActionResult<PlaceResponse>> UpdatePersonal(
         Guid id, UpdatePlaceRequest request, CancellationToken cancellationToken)
     {
-        var authorId = ActorId;
+        var authorId = User.GetUserId();
         var place = await db.Places.FirstOrDefaultAsync(
             p => p.Id == id && p.AuthorId == authorId && !p.IsDeleted, cancellationToken);
 
@@ -152,7 +149,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletePersonal(Guid id, CancellationToken cancellationToken)
     {
-        var authorId = ActorId;
+        var authorId = User.GetUserId();
         var place = await db.Places.FirstOrDefaultAsync(
             p => p.Id == id && p.AuthorId == authorId, cancellationToken);
 
@@ -195,7 +192,7 @@ public class PlaceController(PublicReadService readService, UnderEkatDbContext d
             collection.AddPlace(authorId, place.Id);
 
         db.Places.Add(place);
-        var check = new PlaceCheck(place.Id, ActorId, true, DateTime.UtcNow);
+        var check = new PlaceCheck(place.Id, User.GetUserId(), true, DateTime.UtcNow);
         db.PlaceChecks.Add(check);
         await db.SaveChangesAsync(cancellationToken);
         return CreatedAtRoute(nameof(GetPlace), new { id = place.Id },

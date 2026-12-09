@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,15 +12,13 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/collections/saved")]
 public class SavedCollectionController(UnderEkatDbContext db) : ControllerBase
 {
-    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [EndpointSummary("Получить сохраненные подборки")]
     [ProducesResponseType<SavedCollectionResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<SavedCollectionResponse[]>> GetSaved(CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         var available = db.Collections.Where(c => c.IsPublic && !c.IsDeleted);
         var savedCollections =
             from saved in db.SavedCollections
@@ -50,7 +47,7 @@ public class SavedCollectionController(UnderEkatDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Save(Guid id, CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var saved = await db.TrySaveCollectionAsync(userId, id, cancellationToken);
         if (!saved.IsAvailable)
@@ -71,7 +68,7 @@ public class SavedCollectionController(UnderEkatDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Remove(Guid id, CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         await db.SavedCollections.Where(saved => saved.UserId == userId && saved.CollectionId == id)
             .ExecuteDeleteAsync(cancellationToken);
 

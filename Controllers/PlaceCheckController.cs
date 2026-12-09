@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,14 +14,12 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/places")]
 public class PlaceCheckController(UnderEkatDbContext db) : ControllerBase
 {
-    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
     [HttpGet("votes/mine")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [EndpointSummary("Получить свои оценки актуальности")]
     public async Task<PlaceCheckItemResponse[]> GetMine(CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         return await db.PlaceChecks.AsNoTracking()
             .Where(check => check.UserId == userId)
             .OrderBy(check => check.PlaceId)
@@ -38,7 +35,7 @@ public class PlaceCheckController(UnderEkatDbContext db) : ControllerBase
     public async Task<ActionResult<PlaceFreshnessResponse>> Vote(
         Guid id, PlaceCheckRequest request, CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         if (!await IsAvailableAsync(id, userId, cancellationToken))
             return NotFound();
 
@@ -80,7 +77,7 @@ public class PlaceCheckController(UnderEkatDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PlaceFreshnessResponse>> Undo(Guid id, CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         if (!await IsAvailableAsync(id, userId, cancellationToken))
             return NotFound();
 

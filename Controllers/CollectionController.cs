@@ -1,5 +1,4 @@
 using System.Data;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,8 +15,6 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/collections")]
 public class CollectionController(PublicReadService readService, UnderEkatDbContext db) : ControllerBase
 {
-    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
     [HttpGet]
     [EndpointSummary("Получить подборки с главной")]
     [ProducesResponseType<CollectionSummaryResponse[]>(StatusCodes.Status200OK)]
@@ -49,7 +46,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     [ProducesResponseType<CollectionSummaryResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CollectionSummaryResponse[]>> GetPersonal(CancellationToken cancellationToken)
     {
-        var ownerId = ActorId;
+        var ownerId = User.GetUserId();
         var collections = await db.Collections
             .Where(c => c.OwnerId == ownerId && !c.IsDeleted)
             .OrderBy(c => c.Name)
@@ -72,7 +69,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CollectionResponse>> GetPersonalCollection(Guid id, CancellationToken cancellationToken)
     {
-        var ownerId = ActorId;
+        var ownerId = User.GetUserId();
         var collection = await db.Collections.AsNoTracking().FirstOrDefaultAsync(
             c => c.Id == id && c.OwnerId == ownerId && !c.IsDeleted, cancellationToken);
 
@@ -92,7 +89,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
         Collection collection;
         try
         {
-            collection = new Collection(ActorId, request.Name);
+            collection = new Collection(User.GetUserId(), request.Name);
         }
         catch (ArgumentException exception)
         {
@@ -137,7 +134,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletePersonal(Guid id, CancellationToken cancellationToken)
     {
-        var ownerId = ActorId;
+        var ownerId = User.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(
             IsolationLevel.ReadCommitted, cancellationToken);
         await db.LockCollectionAsync(id, ownerId, cancellationToken);
@@ -159,7 +156,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
     private async Task<IActionResult> SavePersonalCollectionAsync(
         Guid id, UpdateCollectionRequest? request, bool? isPublic, CancellationToken cancellationToken)
     {
-        var ownerId = ActorId;
+        var ownerId = User.GetUserId();
 
         try
         {

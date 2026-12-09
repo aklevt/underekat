@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,14 +13,12 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/places/favorites")]
 public class FavoritePlaceController(UnderEkatDbContext db) : ControllerBase
 {
-    private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [EndpointSummary("Получить метки из избранного")]
     public async Task<PlaceResponse[]> GetFavorites(CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         var places = await (
             from favorite in db.FavoritePlaces
             join place in db.Places.AsNoTracking() on favorite.PlaceId equals place.Id
@@ -39,7 +36,7 @@ public class FavoritePlaceController(UnderEkatDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Save(Guid id, CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var results = await db.Database.SqlQuery<int>($"""
             WITH available_place AS (
@@ -76,7 +73,7 @@ public class FavoritePlaceController(UnderEkatDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Remove(Guid id, CancellationToken cancellationToken)
     {
-        var userId = ActorId;
+        var userId = User.GetUserId();
         await db.FavoritePlaces.Where(favorite => favorite.UserId == userId && favorite.PlaceId == id)
             .ExecuteDeleteAsync(cancellationToken);
 

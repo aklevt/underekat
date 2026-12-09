@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UnderEkat.Api.Application;
@@ -12,7 +11,6 @@ namespace UnderEkat.Api.Controllers;
 [Route("api/v1/places/{placeId:guid}/photos")]
 public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoController> logger) : ControllerBase
 {
-    private Guid? ActorId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
     private bool IsEditor => User.IsInRole(nameof(UserRole.Editor));
 
     public record PhotoResponse(Guid Id, string Url, DateTime CreatedAt);
@@ -25,7 +23,7 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
         if (place is null)
             return NotFound();
 
-        var canEdit = PlaceEditing.CanEdit(place, ActorId, IsEditor);
+        var canEdit = PlaceEditing.CanEdit(place, User.FindUserId(), IsEditor);
         if (!canEdit && !await photos.IsPlacePublishedAsync(placeId, cancellationToken))
             return NotFound();
 
@@ -72,15 +70,17 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<PhotoResponse>> Upload(Guid placeId, CancellationToken cancellationToken)
     {
+        var userId = User.FindUserId();
+
         var place = await photos.FindPlaceAsync(placeId, cancellationToken);
         if (place is null)
             return NotFound();
-        if (!PlaceEditing.CanEdit(place, ActorId, IsEditor))
+        if (!PlaceEditing.CanEdit(place, userId, IsEditor))
             return Forbid();
 
         try
         {
-            var result = await photos.SaveAsync(place, Request.Body, ActorId, dryRun: false, cancellationToken);
+            var result = await photos.SaveAsync(place, Request.Body, userId, dryRun: false, cancellationToken);
             var response = ToResponse(result.Photo);
             if (!result.Added)
                 return Ok(response);
@@ -112,7 +112,7 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
         var place = await photos.FindPlaceAsync(placeId, cancellationToken);
         if (place is null)
             return NotFound();
-        if (!PlaceEditing.CanEdit(place, ActorId, IsEditor))
+        if (!PlaceEditing.CanEdit(place, User.FindUserId(), IsEditor))
             return Forbid();
 
         var photo = await photos.FindAsync(placeId, photoId, cancellationToken);
@@ -139,7 +139,7 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
     private async Task<bool> CanReadAsync(Guid placeId, CancellationToken cancellationToken)
     {
         var place = await photos.FindPlaceAsync(placeId, cancellationToken);
-        return place is not null && (PlaceEditing.CanEdit(place, ActorId, IsEditor)
+        return place is not null && (PlaceEditing.CanEdit(place, User.FindUserId(), IsEditor)
             || await photos.IsPlacePublishedAsync(placeId, cancellationToken));
     }
 
