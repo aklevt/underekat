@@ -277,6 +277,10 @@ SELECT e.payload::jsonb ->> 'source'                                     AS sour
        COUNT(*) FILTER (WHERE e.payload::jsonb ->> 'device' = 'mobile')  AS mobile_clicks,
        COUNT(*) FILTER (WHERE e.payload::jsonb ->> 'device' = 'desktop') AS desktop_clicks
 FROM product_events e
+         JOIN ev ON ev.id = e.id
+         LEFT JOIN users u ON u.id::text = ev.person
 WHERE e.name = 'short_link_opened'
-GROUP BY source, target_url
+  AND COALESCE(u.normalized_login IN (SELECT normalized_login FROM team_logins), false) = false
+GROUP BY e.payload::jsonb ->> 'source',
+         e.payload::jsonb ->> 'targetUrl'
 ORDER BY total_clicks DESC;
