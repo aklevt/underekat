@@ -347,7 +347,7 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("sessions", (string)null);
                 });
 
-            modelBuilder.Entity("UnderEkat.Api.Infrastructure.ProductEvent", b =>
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.ProductEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")

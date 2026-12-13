@@ -87,4 +87,36 @@ public class PlaceTests
         Assert.Throws<InvalidOperationException>(() =>
             place.Update(authorId, "New name", "", new Coordinates(57, 61), "New address"));
     }
+
+    [Test]
+    public void test_IsAvailableTo_AuthorNotPublished()
+    {
+        var authorId = Guid.NewGuid();
+        var place = new Place(authorId, "House", "", new Coordinates(56, 60));
+
+        Assert.That(place.IsAvailableTo(authorId), Is.True);
+        Assert.That(place.IsAvailableTo(Guid.NewGuid()), Is.False);
+    }
+
+    [Test]
+    public void test_IsAvailableTo_StrangerPublished()
+    {
+        var authorId = Guid.NewGuid();
+        var place = new Place(authorId, "House", "", new Coordinates(56, 60));
+        place.Publish(authorId);
+
+        Assert.That(place.IsAvailableTo(Guid.NewGuid()), Is.True);
+    }
+
+    [Test]
+    public void test_IsAvailableTo_Deleted()
+    {
+        var authorId = Guid.NewGuid();
+        var place = new Place(authorId, "House", "", new Coordinates(56, 60));
+        place.Publish(authorId);
+        place.Delete(authorId);
+
+        Assert.That(place.IsAvailableTo(authorId), Is.False);
+        Assert.That(place.IsAvailableTo(Guid.NewGuid()), Is.False);
+    }
 }

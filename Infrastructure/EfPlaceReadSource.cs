@@ -34,6 +34,10 @@ public class EfPlaceReadSource : IPlaceReadSource
 
     public async Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds)
     {
-        return await db.GetFreshnessAsync(placeIds);
+        var checks = await db.PlaceChecks.AsNoTracking()
+            .Where(check => placeIds.Contains(check.PlaceId)).ToListAsync();
+
+        return checks.GroupBy(check => check.PlaceId)
+            .ToDictionary(group => group.Key, group => PlaceFreshness.From(group));
     }
 }

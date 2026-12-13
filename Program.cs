@@ -52,6 +52,7 @@ public class Program
         builder.Services.AddScoped<PlacePhotoService>();
         builder.Services.AddScoped<PlacePhotoImporter>();
         builder.Services.AddScoped<IUserRepository, EfUserRepository>();
+        builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         builder.Services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
         builder.Services.AddScoped<IUserSessionRepository, EfUserSessionRepository>();
         builder.Services.AddScoped<AuthService>();

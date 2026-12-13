@@ -167,6 +167,14 @@ public class Place
     }
 
     /// <summary>
+    /// Проверяет, что место не удалено и доступно пользователю как автору или как опубликованное
+    /// </summary>
+    public bool IsAvailableTo(Guid userId)
+    {
+        return !IsDeleted && (AuthorId == userId || IsPublished);
+    }
+
+    /// <summary>
     /// Помечает место удаленным только от имени автора, сохраняя сам объект
     /// Повторное удаление автором не меняет состояние
     /// </summary>

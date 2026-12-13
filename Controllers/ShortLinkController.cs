@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UnderEkat.Api.Configuration;
+using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Infrastructure;
 
 namespace UnderEkat.Api.Controllers;
@@ -63,7 +64,8 @@ public class ShortLinkController(UnderEkatDbContext db, IConfiguration configura
 
         try
         {
-            db.ProductEvents.Add(new ProductEvent(Guid.NewGuid(), visitorId, visitId, userId, "short_link_opened", payload));
+            db.ProductEvents.Add(new ProductEvent(Guid.NewGuid(), visitorId, visitId, userId, "short_link_opened", payload,
+                DateTime.UtcNow));
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (Exception exception)

@@ -25,6 +25,7 @@ public class UnderEkatDbContext : DbContext
     public DbSet<PlaceCheck> PlaceChecks => Set<PlaceCheck>();
     internal DbSet<ProductEvent> ProductEvents => Set<ProductEvent>();
 
+
     /// <summary>
     /// Блокирует запись подборки до конца транзакции
     /// Если одновременно открыть доступ по ссылке и добавить свою метку, один запрос дождется другого
@@ -58,11 +59,8 @@ public class UnderEkatDbContext : DbContext
         var checks = await PlaceChecks.AsNoTracking()
             .Where(check => placeIds.Contains(check.PlaceId)).ToListAsync(cancellationToken);
 
-        return checks.GroupBy(check => check.PlaceId).ToDictionary(group => group.Key, group =>
-        {
-            var last = group.MaxBy(check => check.CheckedAt)!;
-            return new PlaceFreshness(last.CheckedAt, last.Ok, group.Count(check => check.Ok));
-        });
+        return checks.GroupBy(check => check.PlaceId)
+            .ToDictionary(group => group.Key, group => PlaceFreshness.From(group));
     }
 
     /// <summary>

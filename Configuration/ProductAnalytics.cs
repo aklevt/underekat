@@ -1,5 +1,6 @@
 using System.Text.Json;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Infrastructure;
 
 namespace UnderEkat.Api.Configuration;
@@ -48,6 +49,6 @@ internal static class ProductAnalytics
     {
         if (visit is not null)
             db.ProductEvents.Add(new ProductEvent(Guid.NewGuid(), visit.VisitorId, visit.VisitId, userId, name,
-                JsonSerializer.Serialize(payload)));
+                JsonSerializer.Serialize(payload), DateTime.UtcNow));
     }
 }
