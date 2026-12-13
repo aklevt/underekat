@@ -1,0 +1,72 @@
+using Microsoft.EntityFrameworkCore;
+using UnderEkat.Api.Application;
+using UnderEkat.Api.Domain.Entities;
+
+namespace UnderEkat.Api.Infrastructure;
+
+/// <summary>
+/// Хранит сохраненные подборки в PostgreSQL через EF Core
+/// </summary>
+public class EfCollectionRepository : ICollectionRepository
+{
+    private readonly UnderEkatDbContext db;
+
+    public EfCollectionRepository(UnderEkatDbContext db)
+    {
+        this.db = db;
+    }
+
+    public async Task<(bool IsAvailable, bool SavedNonempty)> TrySaveAsync(
+        Guid userId, Guid collectionId, CancellationToken cancellationToken)
+    {
+        // Повторное сохранение доступной подборки возвращает успех без создания дубля (SavedNonempty = false)
+        var result = await db.Database.SqlQuery<SavedCollectionWriteResult>($"""
+            WITH available_collection AS (
+                SELECT c.id, EXISTS (
+                    SELECT 1 FROM collection_places cp JOIN places p ON p.id = cp.place_id
+                    WHERE cp.collection_id = c.id AND NOT p.is_deleted AND p.is_published
+                ) AS has_places
+                FROM collections c
+                WHERE c.id = {collectionId} AND c.owner_id <> {userId} AND c.is_public AND NOT c.is_deleted
+                -- Блокировка строки, чтобы автор не скрыл или не удалил подборку в момент сохранения
+                FOR SHARE
+            ),
+            saved AS (
+                INSERT INTO saved_collections (user_id, collection_id)
+                SELECT {userId}, id FROM available_collection
+                ON CONFLICT (user_id, collection_id) DO NOTHING
+                RETURNING 1
+            )
+            SELECT EXISTS (SELECT 1 FROM available_collection) AS "IsAvailable",
+                   EXISTS (SELECT 1 FROM saved) AND EXISTS (
+                       SELECT 1 FROM available_collection WHERE has_places
+                   ) AS "SavedNonempty"
+            """).SingleAsync(cancellationToken);
+
+        return (result.IsAvailable, result.SavedNonempty);
+    }
+
+    public Task RemoveSavedAsync(Guid userId, Guid collectionId, CancellationToken cancellationToken)
+    {
+        return db.SavedCollections
+            .Where(saved => saved.UserId == userId && saved.CollectionId == collectionId)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SavedCollectionEntry>> GetSavedAsync(
+        Guid userId, CancellationToken cancellationToken)
+    {
+        var available = db.Collections.AsNoTracking().Where(c => c.IsPublic && !c.IsDeleted);
+        var saved =
+            from entry in db.SavedCollections.AsNoTracking()
+            where entry.UserId == userId
+            join collection in available on entry.CollectionId equals collection.Id into matches
+            from collection in matches.DefaultIfEmpty()
+            orderby collection.Name, entry.CollectionId
+            select new SavedCollectionEntry(entry.CollectionId, collection);
+
+        return await saved.ToArrayAsync(cancellationToken);
+    }
+
+    private sealed record SavedCollectionWriteResult(bool IsAvailable, bool SavedNonempty);
+}

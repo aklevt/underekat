@@ -64,41 +64,6 @@ public class UnderEkatDbContext : DbContext
     }
 
     /// <summary>
-    /// Проверяет доступ по ссылке и сохраняет подборку
-    /// </summary>
-    internal async Task<(bool IsAvailable, bool SavedNonempty)> TrySaveCollectionAsync(
-        Guid userId, Guid collectionId, CancellationToken cancellationToken)
-    {
-        // Повторное сохранение доступной подборки возвращает успех без создания дубля
-        var result = await Database.SqlQueryRaw<SavedCollectionWriteResult>("""
-            WITH available_collection AS (
-                SELECT c.id, EXISTS (
-                    SELECT 1 FROM collection_places cp JOIN places p ON p.id = cp.place_id
-                    WHERE cp.collection_id = c.id AND NOT p.is_deleted AND p.is_published
-                ) AS has_places
-                FROM collections c
-                WHERE c.id = {0} AND c.owner_id <> {1} AND c.is_public AND NOT c.is_deleted
-                FOR SHARE
-            ),
-            saved AS (
-                INSERT INTO saved_collections (user_id, collection_id)
-                SELECT {1}, id FROM available_collection
-                ON CONFLICT (user_id, collection_id) DO NOTHING
-                RETURNING 1
-            )
-            SELECT EXISTS (SELECT 1 FROM available_collection) AS "IsAvailable",
-                   EXISTS (SELECT 1 FROM saved) AND EXISTS (
-                       SELECT 1 FROM available_collection WHERE has_places
-                   ) AS "SavedNonempty"
-            """, collectionId, userId).ToListAsync(cancellationToken);
-
-        var write = result.Single();
-        return (write.IsAvailable, write.SavedNonempty);
-    }
-
-    private sealed record SavedCollectionWriteResult(bool IsAvailable, bool SavedNonempty);
-
-    /// <summary>
     /// Вызывается EF Core для настройки таблиц мест, подборок и связей между ними
     /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)

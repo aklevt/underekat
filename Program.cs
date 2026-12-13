@@ -58,6 +58,9 @@ public class Program
         builder.Services.AddScoped<AuthService>();
         builder.Services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
         builder.Services.AddScoped<FeedbackService>();
+        builder.Services.AddScoped<ICollectionRepository, EfCollectionRepository>();
+        builder.Services.AddScoped<IProductEventRecorder, EfProductEventRecorder>();
+        builder.Services.AddScoped<SavedCollectionService>();
 
         var app = builder.Build();
 
