@@ -1,3 +1,5 @@
+using UnderEkat.Api.Domain.Entities;
+
 namespace UnderEkat.Api.Application;
 
 /// <summary>
@@ -5,8 +7,7 @@ namespace UnderEkat.Api.Application;
 /// </summary>
 public interface IProductEventRecorder
 {
-    /// <summary>
-    /// Записывает событие, без заголовков визита ничего не добавляет
-    /// </summary>
     void Record(VisitInfo? visit, Guid? userId, string name, object payload);
+
+    Task RecordAsync(ProductEvent productEvent, CancellationToken cancellationToken);
 }

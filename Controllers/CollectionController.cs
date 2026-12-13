@@ -13,7 +13,8 @@ namespace UnderEkat.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/collections")]
-public class CollectionController(PublicReadService readService, UnderEkatDbContext db) : ControllerBase
+public class CollectionController(
+    PublicReadService readService, IProductEventRecorder events, UnderEkatDbContext db) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Получить подборки с главной")]
@@ -194,7 +195,7 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
                 foreach (var addedId in addedIds)
                 {
                     collection.AddPlace(ownerId, addedId);
-                    ProductAnalytics.Record(db, HttpContext, ownerId, "place_added_to_collection",
+                    events.Record(ProductAnalytics.ReadVisit(HttpContext), ownerId, "place_added_to_collection",
                         new { collectionId = id, placeId = addedId });
                 }
             }
@@ -211,7 +212,8 @@ public class CollectionController(PublicReadService readService, UnderEkatDbCont
                 if (trackLink && !linkHadPlaces
                     && await db.PublishedPlaces().AnyAsync(p => finalIds.Contains(p.Id), cancellationToken))
                 {
-                    ProductAnalytics.Record(db, HttpContext, ownerId, "collection_link_available", new { collectionId = id });
+                    events.Record(ProductAnalytics.ReadVisit(HttpContext), ownerId, "collection_link_available",
+                        new { collectionId = id });
                 }
             }
 

@@ -1,7 +1,4 @@
-using System.Text.Json;
 using UnderEkat.Api.Application;
-using UnderEkat.Api.Domain.Entities;
-using UnderEkat.Api.Infrastructure;
 
 namespace UnderEkat.Api.Configuration;
 
@@ -35,20 +32,5 @@ internal static class ProductAnalytics
         visitorId = visit?.VisitorId ?? Guid.Empty;
         visitId = visit?.VisitId ?? Guid.Empty;
         return visit is not null;
-    }
-
-    /// <summary>
-    /// Добавляет подтвержденное действие в ту же транзакцию, что и изменение данных
-    /// </summary>
-    internal static void Record(UnderEkatDbContext db, HttpContext context, Guid userId, string name, object payload)
-    {
-        Record(db, ReadVisit(context), userId, name, payload);
-    }
-
-    internal static void Record(UnderEkatDbContext db, VisitInfo? visit, Guid userId, string name, object payload)
-    {
-        if (visit is not null)
-            db.ProductEvents.Add(new ProductEvent(Guid.NewGuid(), visit.VisitorId, visit.VisitId, userId, name,
-                JsonSerializer.Serialize(payload), DateTime.UtcNow));
     }
 }

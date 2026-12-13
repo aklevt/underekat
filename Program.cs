@@ -60,6 +60,7 @@ public class Program
         builder.Services.AddScoped<FeedbackService>();
         builder.Services.AddScoped<ICollectionRepository, EfCollectionRepository>();
         builder.Services.AddScoped<IProductEventRecorder, EfProductEventRecorder>();
+        builder.Services.AddScoped<ProductEventService>();
         builder.Services.AddScoped<SavedCollectionService>();
         builder.Services.AddScoped<IFavoritePlaceRepository, EfFavoritePlaceRepository>();
         builder.Services.AddScoped<FavoritePlaceService>();

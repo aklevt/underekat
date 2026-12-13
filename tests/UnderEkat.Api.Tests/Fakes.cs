@@ -42,10 +42,17 @@ public class FakeUnitOfWork : IUnitOfWork
 public class FakeProductEventRecorder : IProductEventRecorder
 {
     public List<RecordedEvent> Events { get; } = [];
+    public List<ProductEvent> RecordedEvents { get; } = [];
 
     public void Record(VisitInfo? visit, Guid? userId, string name, object payload)
     {
         Events.Add(new RecordedEvent(visit, userId, name, payload));
+    }
+
+    public Task RecordAsync(ProductEvent productEvent, CancellationToken cancellationToken)
+    {
+        RecordedEvents.Add(productEvent);
+        return Task.CompletedTask;
     }
 }
 
