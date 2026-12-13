@@ -68,5 +68,31 @@ public class EfCollectionRepository : ICollectionRepository
         return await saved.ToArrayAsync(cancellationToken);
     }
 
+    public Task LockOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
+    {
+        return db.LockCollectionAsync(collectionId, ownerId, cancellationToken);
+    }
+
+    public Task<Collection?> FindOwnAsync(
+        Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
+    {
+        return db.Collections.FirstOrDefaultAsync(
+            collection => collection.Id == collectionId && collection.OwnerId == ownerId && !collection.IsDeleted,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Collection>> GetOfficialAsync(
+        IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken)
+    {
+        var query = db.Collections.Where(collection =>
+            collection.OwnerId == SystemUsers.UnderEkatId && collection.IsPublic && !collection.IsDeleted);
+
+        if (collectionIds != null)
+            query = query.Where(collection => collectionIds.Contains(collection.Id));
+
+        return await query.OrderBy(collection => collection.Name).ThenBy(collection => collection.Id)
+            .ToArrayAsync(cancellationToken);
+    }
+
     private sealed record SavedCollectionWriteResult(bool IsAvailable, bool SavedNonempty);
 }

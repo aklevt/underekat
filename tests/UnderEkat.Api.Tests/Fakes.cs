@@ -1,4 +1,5 @@
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Domain.Entities;
 
 namespace UnderEkat.Api.Tests;
 
@@ -49,3 +50,97 @@ public class FakeProductEventRecorder : IProductEventRecorder
 }
 
 public record RecordedEvent(VisitInfo? Visit, Guid? UserId, string Name, object Payload);
+
+/// <summary>
+/// Подменяет подборки без обращения к БД
+/// </summary>
+public class FakeCollectionRepository : ICollectionRepository
+{
+    public bool IsAvailable { get; init; }
+    public bool SavedNonempty { get; init; }
+    public Collection? Own { get; init; }
+    public IReadOnlyList<Collection> Official { get; init; } = [];
+
+    public Task<(bool IsAvailable, bool SavedNonempty)> TrySaveAsync(
+        Guid userId, Guid collectionId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult((IsAvailable, SavedNonempty));
+    }
+
+    public Task RemoveSavedAsync(Guid userId, Guid collectionId, CancellationToken cancellationToken)
+        => Task.CompletedTask;
+
+    public Task<IReadOnlyList<SavedCollectionEntry>> GetSavedAsync(
+        Guid userId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<IReadOnlyList<SavedCollectionEntry>>([]);
+    }
+
+    public Task LockOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
+        => Task.CompletedTask;
+
+    public Task<Collection?> FindOwnAsync(
+        Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Own);
+    }
+
+    public Task<IReadOnlyList<Collection>> GetOfficialAsync(
+        IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Official);
+    }
+}
+
+/// <summary>
+/// Подменяет места без обращения к БД
+/// </summary>
+public class FakePlaceRepository : IPlaceRepository
+{
+    public Place? Own { get; init; }
+    public Place? Any { get; init; }
+    public IReadOnlyList<Place> OwnPlaces { get; init; } = [];
+    public bool HasPublished { get; init; }
+    public List<(Place Place, PlaceCheck Check)> Added { get; } = [];
+
+    public Task<IReadOnlyList<Place>> GetOwnAsync(Guid authorId, CancellationToken cancellationToken)
+        => Task.FromResult(OwnPlaces);
+
+    public Task<Place?> FindByAuthorAsync(
+        Guid placeId, Guid authorId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Own);
+    }
+
+    public Task<Place?> FindAsync(Guid placeId, CancellationToken cancellationToken)
+        => Task.FromResult(Any);
+
+    public void Add(Place place, PlaceCheck check)
+    {
+        Added.Add((place, check));
+    }
+
+    public Task<bool> AnyPublishedAsync(
+        IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(HasPublished);
+    }
+}
+
+/// <summary>
+/// Отдает пустые списки мест, подборок и актуальности
+/// </summary>
+public class FakePlaceReadSource : IPlaceReadSource
+{
+    public Task<IReadOnlyList<Place>> GetPlacesAsync(IReadOnlyCollection<Guid>? ids = null)
+        => Task.FromResult<IReadOnlyList<Place>>([]);
+
+    public Task<IReadOnlyList<Collection>> GetCollectionsAsync()
+        => Task.FromResult<IReadOnlyList<Collection>>([]);
+
+    public Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds)
+    {
+        return Task.FromResult<IReadOnlyDictionary<Guid, PlaceFreshness>>(
+            new Dictionary<Guid, PlaceFreshness>());
+    }
+}

@@ -19,4 +19,20 @@ public interface ICollectionRepository
     /// Возвращает сохраненные подборки пользователя с кратким описанием доступных оригиналов
     /// </summary>
     Task<IReadOnlyList<SavedCollectionEntry>> GetSavedAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Блокирует запись подборки до конца транзакции
+    /// </summary>
+    Task LockOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Возвращает неудаленную подборку владельца
+    /// </summary>
+    Task<Collection?> FindOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Возвращает подборки UnderEkat с доступом по ссылке
+    /// </summary>
+    Task<IReadOnlyList<Collection>> GetOfficialAsync(
+        IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken);
 }

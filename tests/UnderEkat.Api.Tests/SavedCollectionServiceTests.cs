@@ -57,25 +57,4 @@ public class SavedCollectionServiceTests
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(0));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(1));
     }
-
-    private class FakeCollectionRepository : ICollectionRepository
-    {
-        public bool IsAvailable { get; init; }
-        public bool SavedNonempty { get; init; }
-
-        public Task<(bool IsAvailable, bool SavedNonempty)> TrySaveAsync(
-            Guid userId, Guid collectionId, CancellationToken cancellationToken)
-        {
-            return Task.FromResult((IsAvailable, SavedNonempty));
-        }
-
-        public Task RemoveSavedAsync(Guid userId, Guid collectionId, CancellationToken cancellationToken)
-            => Task.CompletedTask;
-
-        public Task<IReadOnlyList<SavedCollectionEntry>> GetSavedAsync(
-            Guid userId, CancellationToken cancellationToken)
-        {
-            return Task.FromResult<IReadOnlyList<SavedCollectionEntry>>([]);
-        }
-    }
 }
