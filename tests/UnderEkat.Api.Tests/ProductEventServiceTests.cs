@@ -20,7 +20,7 @@ public class ProductEventServiceTests
         var recorded = await service.RecordAsync(request, Visit, null, Now, CancellationToken.None);
 
         Assert.That(recorded, Is.True);
-        var productEvent = events.RecordedEvents.Single();
+        var productEvent = events.QueuedEvents.Single();
         Assert.That(productEvent.Id, Is.EqualTo(request.Id));
         Assert.That(productEvent.VisitorId, Is.EqualTo(Visit.VisitorId));
         Assert.That(productEvent.VisitId, Is.EqualTo(Visit.VisitId));
@@ -39,7 +39,7 @@ public class ProductEventServiceTests
             CancellationToken.None);
 
         Assert.That(recorded, Is.False);
-        Assert.That(events.RecordedEvents, Is.Empty);
+        Assert.That(events.QueuedEvents, Is.Empty);
     }
 
     [Test]
@@ -52,7 +52,7 @@ public class ProductEventServiceTests
         var recorded = await service.RecordAsync(request, Visit, null, Now, CancellationToken.None);
 
         Assert.That(recorded, Is.False);
-        Assert.That(events.RecordedEvents, Is.Empty);
+        Assert.That(events.QueuedEvents, Is.Empty);
     }
 
     [Test]
@@ -65,7 +65,7 @@ public class ProductEventServiceTests
             CancellationToken.None);
 
         Assert.That(recorded, Is.False);
-        Assert.That(events.RecordedEvents, Is.Empty);
+        Assert.That(events.QueuedEvents, Is.Empty);
     }
 
     [Test]
@@ -78,11 +78,11 @@ public class ProductEventServiceTests
         var recorded = await service.RecordAsync(request, Visit, null, Now, CancellationToken.None);
 
         Assert.That(recorded, Is.False);
-        Assert.That(events.RecordedEvents, Is.Empty);
+        Assert.That(events.QueuedEvents, Is.Empty);
     }
 
     /// <summary>
-    /// Для первого достижения остановки сохраняется только id маршрута
+    /// При первом достижении остановки сохраняется только id маршрута
     /// </summary>
     [Test]
     public async Task test_Record_FirstStopReached()
@@ -96,7 +96,7 @@ public class ProductEventServiceTests
         var recorded = await service.RecordAsync(request, Visit, null, Now, CancellationToken.None);
 
         Assert.That(recorded, Is.True);
-        Assert.That(events.RecordedEvents.Single().Payload, Is.EqualTo($$"""{"routeId":"{{routeId}}"}"""));
+        Assert.That(events.QueuedEvents.Single().Payload, Is.EqualTo($$"""{"routeId":"{{routeId}}"}"""));
     }
 
     private static CreateProductEventRequest CreateRequest(

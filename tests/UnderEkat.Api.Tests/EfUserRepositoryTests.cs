@@ -34,7 +34,7 @@ public class EfUserRepositoryTests
 
         var exception = Assert.ThrowsAsync<DbUpdateException>(() =>
             repository.AddAsync(new User("username", "test-hash")));
- Assert.That(exception, Is.SameAs(failure));
+         Assert.That(exception, Is.SameAs(failure));
     }
 
     [Test]

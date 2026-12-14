@@ -21,7 +21,7 @@ public class PlaceServiceTests
         var place = await service.CreatePersonalAsync(Guid.NewGuid(), request, Visit, CancellationToken.None);
 
         Assert.That(place, Is.Null);
-        Assert.That(events.Events, Is.Empty);
+        Assert.That(events.DirectEvents, Is.Empty);
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(0));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(0));
     }
@@ -43,7 +43,7 @@ public class PlaceServiceTests
 
         Assert.That(place, Is.Not.Null);
         Assert.That(place!.IsPublished, Is.True);
-        Assert.That(events.Events.Select(recorded => recorded.Name),
+        Assert.That(events.DirectEvents.Select(recorded => recorded.Name),
             Is.EqualTo(new[] { "collection_link_available", "place_added_to_collection" }));
         Assert.That(places.Added, Has.Count.EqualTo(1));
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(1));
@@ -68,7 +68,7 @@ public class PlaceServiceTests
 
         Assert.That(place, Is.Not.Null);
         Assert.That(place!.IsPublished, Is.False);
-        Assert.That(events.Events.Select(recorded => recorded.Name),
+        Assert.That(events.DirectEvents.Select(recorded => recorded.Name),
             Is.EqualTo(new[] { "place_added_to_collection" }));
     }
 

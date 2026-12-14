@@ -20,8 +20,8 @@ public class PlaceFreshnessTests
     public void test_From_LastCheckDecidesResult()
     {
         var placeId = Guid.NewGuid();
-        var older = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2027, 1, 10, 0, 0, 0, DateTimeKind.Utc));
-        var newer = new PlaceCheck(placeId, Guid.NewGuid(), false, new DateTime(2027, 1, 20, 0, 0, 0, DateTimeKind.Utc));
+        var older = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));
+        var newer = new PlaceCheck(placeId, Guid.NewGuid(), false, new DateTime(2026, 12, 26, 0, 0, 0, DateTimeKind.Utc));
 
         var freshness = PlaceFreshness.From([newer, older]);
 
@@ -34,9 +34,9 @@ public class PlaceFreshnessTests
     public void test_From_ConfirmationCount()
     {
         var placeId = Guid.NewGuid();
-        var first = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2027, 1, 10, 0, 0, 0, DateTimeKind.Utc));
-        var second = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2027, 1, 11, 0, 0, 0, DateTimeKind.Utc));
-        var third = new PlaceCheck(placeId, Guid.NewGuid(), false, new DateTime(2027, 1, 12, 0, 0, 0, DateTimeKind.Utc));
+        var first = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));
+        var second = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc));
+        var third = new PlaceCheck(placeId, Guid.NewGuid(), false, new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc));
 
         var freshness = PlaceFreshness.From([first, second, third]);
 

@@ -18,7 +18,7 @@ public class SavedCollectionServiceTests
         var saved = await service.SaveAsync(Guid.NewGuid(), Guid.NewGuid(), Visit, CancellationToken.None);
 
         Assert.That(saved, Is.False);
-        Assert.That(events.Events, Is.Empty);
+        Assert.That(events.DirectEvents, Is.Empty);
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(0));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(0));
     }
@@ -34,7 +34,7 @@ public class SavedCollectionServiceTests
         var saved = await service.SaveAsync(Guid.NewGuid(), Guid.NewGuid(), Visit, CancellationToken.None);
 
         Assert.That(saved, Is.True);
-        Assert.That(events.Events.Select(recorded => recorded.Name), Is.EqualTo(new[] { "collection_saved" }));
+        Assert.That(events.DirectEvents.Select(recorded => recorded.Name), Is.EqualTo(new[] { "collection_saved" }));
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(1));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(1));
     }
@@ -53,7 +53,7 @@ public class SavedCollectionServiceTests
         var saved = await service.SaveAsync(Guid.NewGuid(), Guid.NewGuid(), Visit, CancellationToken.None);
 
         Assert.That(saved, Is.True);
-        Assert.That(events.Events, Is.Empty);
+        Assert.That(events.DirectEvents, Is.Empty);
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(0));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(1));
     }

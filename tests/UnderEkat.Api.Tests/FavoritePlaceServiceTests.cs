@@ -14,12 +14,12 @@ public class FavoritePlaceServiceTests
         var favorites = new FakeFavoritePlaceRepository { IsAvailable = false, Added = false };
         var unitOfWork = new FakeUnitOfWork();
         var events = new FakeProductEventRecorder();
-        var service = new FavoritePlaceService(favorites, new UnusedReadSource(), unitOfWork, events);
+        var service = new FavoritePlaceService(favorites, new FakePlaceReadSource(), unitOfWork, events);
 
         var saved = await service.SaveAsync(Guid.NewGuid(), Guid.NewGuid(), Visit, CancellationToken.None);
 
         Assert.That(saved, Is.False);
-        Assert.That(events.Events, Is.Empty);
+        Assert.That(events.DirectEvents, Is.Empty);
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(0));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(0));
     }
@@ -30,12 +30,12 @@ public class FavoritePlaceServiceTests
         var favorites = new FakeFavoritePlaceRepository { IsAvailable = true, Added = true };
         var unitOfWork = new FakeUnitOfWork();
         var events = new FakeProductEventRecorder();
-        var service = new FavoritePlaceService(favorites, new UnusedReadSource(), unitOfWork, events);
+        var service = new FavoritePlaceService(favorites, new FakePlaceReadSource(), unitOfWork, events);
 
         var saved = await service.SaveAsync(Guid.NewGuid(), Guid.NewGuid(), Visit, CancellationToken.None);
 
         Assert.That(saved, Is.True);
-        Assert.That(events.Events.Select(recorded => recorded.Name), Is.EqualTo(new[] { "favorite_added" }));
+        Assert.That(events.DirectEvents.Select(recorded => recorded.Name), Is.EqualTo(new[] { "favorite_added" }));
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(1));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(1));
     }
@@ -49,12 +49,12 @@ public class FavoritePlaceServiceTests
         var favorites = new FakeFavoritePlaceRepository { IsAvailable = true, Added = false };
         var unitOfWork = new FakeUnitOfWork();
         var events = new FakeProductEventRecorder();
-        var service = new FavoritePlaceService(favorites, new UnusedReadSource(), unitOfWork, events);
+        var service = new FavoritePlaceService(favorites, new FakePlaceReadSource(), unitOfWork, events);
 
         var saved = await service.SaveAsync(Guid.NewGuid(), Guid.NewGuid(), Visit, CancellationToken.None);
 
         Assert.That(saved, Is.True);
-        Assert.That(events.Events, Is.Empty);
+        Assert.That(events.DirectEvents, Is.Empty);
         Assert.That(unitOfWork.SaveCount, Is.EqualTo(0));
         Assert.That(unitOfWork.CommitCount, Is.EqualTo(1));
     }
@@ -75,17 +75,5 @@ public class FavoritePlaceServiceTests
 
         public Task RemoveAsync(Guid userId, Guid placeId, CancellationToken cancellationToken)
             => Task.CompletedTask;
-    }
-
-    private class UnusedReadSource : IPlaceReadSource
-    {
-        public Task<IReadOnlyList<Place>> GetPlacesAsync(IReadOnlyCollection<Guid>? ids = null)
-            => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<Collection>> GetCollectionsAsync()
-            => throw new NotSupportedException();
-
-        public Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds)
-            => throw new NotSupportedException();
     }
 }

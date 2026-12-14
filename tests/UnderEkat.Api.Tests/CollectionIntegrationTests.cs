@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using UnderEkat.Api.Contracts;
@@ -10,11 +12,11 @@ namespace UnderEkat.Api.Tests;
 [TestFixture]
 public class CollectionIntegrationTests
 {
-    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new(
-        System.Text.Json.JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions JsonOptions = new(
+        JsonSerializerDefaults.Web)
     {
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(
-            System.Text.Json.JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false) }
+        Converters = { new JsonStringEnumConverter(
+            JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false) }
     };
 
     private TestPostgres postgres = null!;
@@ -44,7 +46,7 @@ public class CollectionIntegrationTests
     public void TearDown() => client.Dispose();
 
     [Test]
-    public async Task test_ChangeVisibility_ПараллельноеСозданиеМетки()
+    public async Task test_ChangeVisibility_ConcurrentPlaceCreation()
     {
         for (var i = 0; i < 20; i++)
         {
@@ -55,23 +57,23 @@ public class CollectionIntegrationTests
             var placeTask = CreatePlaceAsync(owner, collectionId);
             await Task.WhenAll(visibilityTask, placeTask);
 
-            Assert.That(visibilityTask.Result, Is.EqualTo(HttpStatusCode.NoContent), $"итерация {i}");
-            Assert.That(placeTask.Result, Is.EqualTo(HttpStatusCode.Created), $"итерация {i}");
+            Assert.That(visibilityTask.Result, Is.EqualTo(HttpStatusCode.NoContent), i.ToString());
+            Assert.That(placeTask.Result, Is.EqualTo(HttpStatusCode.Created), i.ToString());
 
             var response = await client.GetAsync("/api/v1/collections/" + collectionId);
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"итерация {i}");
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), i.ToString());
             var collection = await response.Content.ReadFromJsonAsync<CollectionResponse>(JsonOptions);
-            Assert.That(collection!.Places, Has.Length.EqualTo(1), $"итерация {i}");
+            Assert.That(collection!.Places, Has.Length.EqualTo(1), i.ToString());
 
             var place = collection.Places[0];
-            Assert.That(place.IsDeleted, Is.False, $"итерация {i}");
-            Assert.That(place.IsUnavailable, Is.False, $"итерация {i}");
-            Assert.That(place.Place, Is.Not.Null, $"итерация {i}");
+            Assert.That(place.IsDeleted, Is.False, i.ToString());
+            Assert.That(place.IsUnavailable, Is.False, i.ToString());
+            Assert.That(place.Place, Is.Not.Null, i.ToString());
         }
     }
 
     [Test]
-    public async Task test_CreatePersonalPlace_ЧужаяПодборка()
+    public async Task test_CreatePersonalPlace_StrangerCollection()
     {
         var owner = await RegisterAndLoginAsync();
         var collectionId = await CreateCollectionAsync(owner);
@@ -83,7 +85,7 @@ public class CollectionIntegrationTests
     }
 
     [Test]
-    public async Task test_DeletePersonal_Повтор()
+    public async Task test_DeletePersonal_Idempotent_ReturnsNoContent()
     {
         var owner = await RegisterAndLoginAsync();
         var collectionId = await CreateCollectionAsync(owner);
@@ -105,7 +107,7 @@ public class CollectionIntegrationTests
     }
 
     /// <summary>
-    /// Регистрирует и авторизует клиент, возвращает id пользователя
+    /// Создает пользователя, выполняет вход и возвращает id пользователя
     /// </summary>
     private async Task<Guid> RegisterAndLoginAsync()
     {

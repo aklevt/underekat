@@ -3,9 +3,6 @@ using UnderEkat.Api.Domain.Entities;
 
 namespace UnderEkat.Api.Tests;
 
-/// <summary>
-/// Считает вызовы транзакции и сохранения, не обращаясь к БД
-/// </summary>
 public class FakeUnitOfWork : IUnitOfWork
 {
     public int BeginCount { get; private set; }
@@ -36,31 +33,25 @@ public class FakeUnitOfWork : IUnitOfWork
     }
 }
 
-/// <summary>
-/// Запоминает записанные события использования
-/// </summary>
 public class FakeProductEventRecorder : IProductEventRecorder
 {
-    public List<RecordedEvent> Events { get; } = [];
-    public List<ProductEvent> RecordedEvents { get; } = [];
+    public List<RecordedEvent> DirectEvents { get; } = [];
+    public List<ProductEvent> QueuedEvents { get; } = [];
 
     public void Record(VisitInfo? visit, Guid? userId, string name, object payload)
     {
-        Events.Add(new RecordedEvent(visit, userId, name, payload));
+        DirectEvents.Add(new RecordedEvent(visit, userId, name, payload));
     }
 
     public Task RecordAsync(ProductEvent productEvent, CancellationToken cancellationToken)
     {
-        RecordedEvents.Add(productEvent);
+        QueuedEvents.Add(productEvent);
         return Task.CompletedTask;
     }
 }
 
 public record RecordedEvent(VisitInfo? Visit, Guid? UserId, string Name, object Payload);
 
-/// <summary>
-/// Подменяет подборки без обращения к БД
-/// </summary>
 public class FakeCollectionRepository : ICollectionRepository
 {
     public bool IsAvailable { get; init; }
@@ -99,9 +90,6 @@ public class FakeCollectionRepository : ICollectionRepository
     }
 }
 
-/// <summary>
-/// Подменяет места без обращения к БД
-/// </summary>
 public class FakePlaceRepository : IPlaceRepository
 {
     public Place? Own { get; init; }

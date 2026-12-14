@@ -69,6 +69,7 @@ public class PublicReadServiceTests
         Assert.That(await service.GetPlacesAsync(null), Has.Length.EqualTo(1));
 
         second.ChangeVisibility(ownerId, false);
+        // видимость переключается для проверки сброса IsFeatured = false
         second.ChangeVisibility(ownerId, true);
 
         Assert.That(await service.GetHomeCollectionsAsync(), Is.Empty);
@@ -103,9 +104,6 @@ public class PublicReadServiceTests
         Assert.That(placeholder.Place, Is.Null);
     }
 
-    /// <summary>
-    /// Передает в сервис только данные, подготовленные в тесте
-    /// </summary>
     private class TestReadSource : IPlaceReadSource
     {
         public IReadOnlyList<Place> Places { get; set; } = [];
