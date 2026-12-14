@@ -70,7 +70,12 @@ public class EfCollectionRepository : ICollectionRepository
 
     public Task LockOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
     {
-        return db.LockCollectionAsync(collectionId, ownerId, cancellationToken);
+        // Блокирует строку подборки до конца транзакции
+        // Одновременное открытие доступа по ссылке и добавление своей метки выполняются по очереди
+        // Тогда метка успевает опубликоваться для тех, кто откроет подборку по ссылке
+        return db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM collections WHERE id = {collectionId} AND owner_id = {ownerId} FOR UPDATE",
+            cancellationToken);
     }
 
     public Task<Collection?> FindOwnAsync(

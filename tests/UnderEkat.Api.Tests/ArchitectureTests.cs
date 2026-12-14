@@ -28,7 +28,7 @@ public class ArchitectureTests
     [TestCase("Contracts", "Infrastructure")]
     [TestCase("Contracts", "Controllers")]
     [TestCase("Contracts", "Configuration")]
-    [TestCase("Controllers", "Infrastructure", Ignore = "In progress")]
+    [TestCase("Controllers", "Infrastructure")]
     public void test_Layer_ForbiddenDependency(string layer, string forbidden)
     {
         var result = Types.InAssembly(ApiAssembly)

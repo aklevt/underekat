@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using UnderEkat.Api.Application;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.Enums;
 
@@ -26,41 +25,9 @@ public class UnderEkatDbContext : DbContext
     internal DbSet<ProductEvent> ProductEvents => Set<ProductEvent>();
 
 
-    /// <summary>
-    /// Блокирует запись подборки до конца транзакции
-    /// Если одновременно открыть доступ по ссылке и добавить свою метку, один запрос дождется другого
-    /// Так метка будет опубликована и доступна тем, кто откроет подборку по ссылке
-    /// </summary>
-    internal Task LockCollectionAsync(Guid id, Guid ownerId, CancellationToken cancellationToken)
-    {
-        return Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM collections WHERE id = {id} AND owner_id = {ownerId} FOR UPDATE", cancellationToken);
-    }
-
     public UnderEkatDbContext(DbContextOptions<UnderEkatDbContext> options)
         : base(options)
     {
-    }
-
-    /// <summary>
-    /// Выбирает опубликованные метки, которые авторы не удалили
-    /// </summary>
-    internal IQueryable<Place> PublishedPlaces()
-    {
-        return Places.Where(place => place.IsPublished && !place.IsDeleted);
-    }
-
-    /// <summary>
-    /// Считает актуальность по оценкам для переданных мест, места без оценок в результат не входят
-    /// </summary>
-    internal async Task<Dictionary<Guid, PlaceFreshness>> GetFreshnessAsync(
-        Guid[] placeIds, CancellationToken cancellationToken = default)
-    {
-        var checks = await PlaceChecks.AsNoTracking()
-            .Where(check => placeIds.Contains(check.PlaceId)).ToListAsync(cancellationToken);
-
-        return checks.GroupBy(check => check.PlaceId)
-            .ToDictionary(group => group.Key, group => PlaceFreshness.From(group));
     }
 
     /// <summary>

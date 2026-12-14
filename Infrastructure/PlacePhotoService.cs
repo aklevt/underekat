@@ -26,7 +26,8 @@ public class PlacePhotoService(UnderEkatDbContext db, IConfiguration configurati
 
     public Task<bool> IsPlacePublishedAsync(Guid placeId, CancellationToken cancellationToken)
     {
-        return db.PublishedPlaces().AnyAsync(place => place.Id == placeId, cancellationToken);
+        return db.Places.AnyAsync(
+            place => place.Id == placeId && place.IsPublished && !place.IsDeleted, cancellationToken);
     }
 
     public Task<PlacePhoto[]> ListAsync(Guid placeId, CancellationToken cancellationToken)
