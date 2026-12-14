@@ -13,7 +13,7 @@ namespace UnderEkat.Api.Tests.Auth;
 public class AuthRegistrationTests
 {
     [Test]
-    public async Task test_Register_SavesUser()
+    public async Task Register_SavesUser()
     {
         var users = new FakeUserRepository();
         var hasher = new PasswordHasher<string>();
@@ -33,7 +33,7 @@ public class AuthRegistrationTests
     }
 
     [Test]
-    public async Task test_Register_SamePasswordDifferentHash()
+    public async Task Register_SamePasswordDifferentHash()
     {
         var service = new AuthService(new FakeUserRepository(), new FakeUserSessionRepository(),
             new PasswordHasher<string>());
@@ -45,7 +45,7 @@ public class AuthRegistrationTests
     }
 
     [Test]
-    public void test_Register_LoginTaken()
+    public void Register_LoginTaken()
     {
         var users = new FakeUserRepository();
         users.Users.Add(new User("username", "existing-password-hash"));
@@ -60,7 +60,7 @@ public class AuthRegistrationTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase("user name")]
-    public void test_Register_InvalidLogin(string? login)
+    public void Register_InvalidLogin(string? login)
     {
         var users = new FakeUserRepository();
         var service = new AuthService(users, new FakeUserSessionRepository(), new PasswordHasher<string>());
@@ -76,7 +76,7 @@ public class AuthRegistrationTests
     [TestCase("")]
     [TestCase("            ")]
     [TestCase("short")]
-    public void test_Register_InvalidPassword(string? password)
+    public void Register_InvalidPassword(string? password)
     {
         var users = new FakeUserRepository();
         var service = new AuthService(users, new FakeUserSessionRepository(), new PasswordHasher<string>());
@@ -89,7 +89,7 @@ public class AuthRegistrationTests
     }
 
     [Test]
-    public void test_Register_PasswordTooLong()
+    public void Register_PasswordTooLong()
     {
         var users = new FakeUserRepository();
         var service = new AuthService(users, new FakeUserSessionRepository(), new PasswordHasher<string>());
@@ -102,7 +102,7 @@ public class AuthRegistrationTests
 
     [TestCase(8)]
     [TestCase(128)]
-    public async Task test_Register_PasswordLength(int length)
+    public async Task Register_PasswordLength(int length)
     {
         var users = new FakeUserRepository();
         var service = new AuthService(users, new FakeUserSessionRepository(), new PasswordHasher<string>());
@@ -116,7 +116,7 @@ public class AuthRegistrationTests
 public class AuthRegisterControllerTests
 {
     [Test]
-    public async Task test_Register_Created()
+    public async Task Register_Created()
     {
         var users = new FakeUserRepository();
         var controller = AuthTestFactory.CreateController(users, new FakeUserSessionRepository());
@@ -140,7 +140,7 @@ public class AuthRegisterControllerTests
     [TestCase("user name", "sample password")]
     [TestCase("username", "short")]
     [TestCase("", "")]
-    public async Task test_Register_InvalidData(string login, string password)
+    public async Task Register_InvalidData(string login, string password)
     {
         var users = new FakeUserRepository();
         var controller = AuthTestFactory.CreateController(users, new FakeUserSessionRepository());
@@ -155,7 +155,7 @@ public class AuthRegisterControllerTests
     }
 
     [Test]
-    public async Task test_Register_LoginTakenOnAdd()
+    public async Task Register_LoginTakenOnAdd()
     {
         var users = new FakeUserRepository { LoginTakenOnAdd = true };
         var controller = AuthTestFactory.CreateController(users, new FakeUserSessionRepository());

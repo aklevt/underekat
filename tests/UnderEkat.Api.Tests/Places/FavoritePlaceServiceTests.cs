@@ -10,7 +10,7 @@ public class FavoritePlaceServiceTests
     private static readonly VisitInfo Visit = new(Guid.NewGuid(), Guid.NewGuid());
 
     [Test]
-    public async Task test_Save_Unavailable()
+    public async Task Save_Unavailable()
     {
         var favorites = new FakeFavoritePlaceRepository { IsAvailable = false, Added = false };
         var unitOfWork = new FakeUnitOfWork();
@@ -26,7 +26,7 @@ public class FavoritePlaceServiceTests
     }
 
     [Test]
-    public async Task test_Save_FirstAdded()
+    public async Task Save_FirstAdded()
     {
         var favorites = new FakeFavoritePlaceRepository { IsAvailable = true, Added = true };
         var unitOfWork = new FakeUnitOfWork();
@@ -45,7 +45,7 @@ public class FavoritePlaceServiceTests
     /// Проверяет, что повторное добавление метки не создает второе событие favorite_added
     /// </summary>
     [Test]
-    public async Task test_Save_AlreadyAdded()
+    public async Task Save_AlreadyAdded()
     {
         var favorites = new FakeFavoritePlaceRepository { IsAvailable = true, Added = false };
         var unitOfWork = new FakeUnitOfWork();

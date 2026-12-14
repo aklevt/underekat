@@ -8,7 +8,7 @@ namespace UnderEkat.Api.Tests.Analytics;
 public class PublicReadServiceTests
 {
     [Test]
-    public async Task test_GetPlaces_OfficialAuthor()
+    public async Task GetPlaces_OfficialAuthor()
     {
         var editorId = Guid.NewGuid();
         var officialPlace = new Place(SystemUsers.UnderEkatId, "House", "", new Coordinates(56, 60));
@@ -33,7 +33,7 @@ public class PublicReadServiceTests
     /// Опубликованная метка доступна по id после отключения доступа по ссылке или удаления подборки
     /// </summary>
     [Test]
-    public async Task test_GetPlace_CollectionVisibility()
+    public async Task GetPlace_CollectionVisibility()
     {
         var ownerId = Guid.NewGuid();
         var place = new Place(ownerId, "House", "", new Coordinates(56, 60), address: "Main street, 1");
@@ -80,7 +80,7 @@ public class PublicReadServiceTests
     }
 
     [Test]
-    public async Task test_GetCollection_DeletedPlace()
+    public async Task GetCollection_DeletedPlace()
     {
         var authorId = Guid.NewGuid();
         var place = new Place(authorId, "House", "Description", new Coordinates(56, 60));

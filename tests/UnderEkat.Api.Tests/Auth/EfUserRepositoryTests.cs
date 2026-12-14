@@ -12,7 +12,7 @@ namespace UnderEkat.Api.Tests.Auth;
 public class EfUserRepositoryTests
 {
     [Test]
-    public void test_Add_LoginTaken()
+    public void Add_LoginTaken()
     {
         var failure = CreateFailure(PostgresErrorCodes.UniqueViolation, UnderEkatDbContext.UniqueLoginIndexName);
         using var db = new FailingDbContext(failure);
@@ -26,7 +26,7 @@ public class EfUserRepositoryTests
 
     [TestCase(PostgresErrorCodes.UniqueViolation, "PK_users")]
     [TestCase(PostgresErrorCodes.NotNullViolation, UnderEkatDbContext.UniqueLoginIndexName)]
-    public void test_Add_OtherDatabaseError(string code, string constraint)
+    public void Add_OtherDatabaseError(string code, string constraint)
     {
         var failure = CreateFailure(code, constraint);
         using var db = new FailingDbContext(failure);
@@ -38,7 +38,7 @@ public class EfUserRepositoryTests
     }
 
     [Test]
-    public void test_Model_UniqueLogin()
+    public void Model_UniqueLogin()
     {
         using var db = new FailingDbContext(new DbUpdateException());
         var user = db.Model.FindEntityType(typeof(User))!;

@@ -9,7 +9,7 @@ public class SavedCollectionServiceTests
     private static readonly VisitInfo Visit = new(Guid.NewGuid(), Guid.NewGuid());
 
     [Test]
-    public async Task test_Save_Unavailable()
+    public async Task Save_Unavailable()
     {
         var collections = new FakeCollectionRepository { IsAvailable = false, SavedNonempty = false };
         var unitOfWork = new FakeUnitOfWork();
@@ -25,7 +25,7 @@ public class SavedCollectionServiceTests
     }
 
     [Test]
-    public async Task test_Save_FirstNonempty()
+    public async Task Save_FirstNonempty()
     {
         var collections = new FakeCollectionRepository { IsAvailable = true, SavedNonempty = true };
         var unitOfWork = new FakeUnitOfWork();
@@ -44,7 +44,7 @@ public class SavedCollectionServiceTests
     /// Повторное сохранение и сохранение пустой подборки завершаются без события
     /// </summary>
     [Test]
-    public async Task test_Save_NothingToRecord()
+    public async Task Save_NothingToRecord()
     {
         var collections = new FakeCollectionRepository { IsAvailable = true, SavedNonempty = false };
         var unitOfWork = new FakeUnitOfWork();

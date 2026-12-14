@@ -40,7 +40,7 @@ public class ShortLinkIntegrationTests
     public void TearDown() => client.Dispose();
 
     [Test]
-    public async Task test_DefaultSlug_RedirectsToRootAndRecordsEvent()
+    public async Task DefaultSlug_RedirectsToRootAndRecordsEvent()
     {
         var response = await client.GetAsync("/s/test_source");
 
@@ -55,7 +55,7 @@ public class ShortLinkIntegrationTests
     }
 
 [Test]
-    public async Task test_OverriddenSlug_RedirectsToTargetUrl()
+    public async Task OverriddenSlug_RedirectsToTargetUrl()
     {
         var response = await client.GetAsync("/s/dev-null");
 

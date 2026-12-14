@@ -12,7 +12,7 @@ public class PlaceServiceTests
     private static readonly VisitInfo Visit = new(Guid.NewGuid(), Guid.NewGuid());
 
     [Test]
-    public async Task test_CreatePersonal_CollectionNotFound()
+    public async Task CreatePersonal_CollectionNotFound()
     {
         var unitOfWork = new FakeUnitOfWork();
         var events = new FakeProductEventRecorder();
@@ -28,7 +28,7 @@ public class PlaceServiceTests
     }
 
     [Test]
-    public async Task test_CreatePersonal_PublicCollection()
+    public async Task CreatePersonal_PublicCollection()
     {
         var authorId = Guid.NewGuid();
         var collection = new PlaceCollection(authorId, "Collection");
@@ -55,7 +55,7 @@ public class PlaceServiceTests
     /// Место в закрытой подборке не публикуется и не открывает ссылку
     /// </summary>
     [Test]
-    public async Task test_CreatePersonal_PrivateCollection()
+    public async Task CreatePersonal_PrivateCollection()
     {
         var authorId = Guid.NewGuid();
         var collection = new PlaceCollection(authorId, "Collection");
@@ -74,7 +74,7 @@ public class PlaceServiceTests
     }
 
     [Test]
-    public void test_CreatePersonal_EmptyName()
+    public void CreatePersonal_EmptyName()
     {
         var authorId = Guid.NewGuid();
         var collection = new PlaceCollection(authorId, "Collection");
@@ -95,7 +95,7 @@ public class PlaceServiceTests
     }
 
     [Test]
-    public void test_UpdatePersonal_OneCoordinate()
+    public void UpdatePersonal_OneCoordinate()
     {
         var authorId = Guid.NewGuid();
         var place = NewPlace(authorId);
@@ -109,7 +109,7 @@ public class PlaceServiceTests
     }
 
     [Test]
-    public async Task test_UpdatePersonal_NotFound()
+    public async Task UpdatePersonal_NotFound()
     {
         var service = CreateService(
             new FakePlaceRepository(), new FakeCollectionRepository(),
@@ -123,7 +123,7 @@ public class PlaceServiceTests
     }
 
     [Test]
-    public async Task test_DeletePersonal_NotFound()
+    public async Task DeletePersonal_NotFound()
     {
         var service = CreateService(
             new FakePlaceRepository(), new FakeCollectionRepository(),
@@ -139,7 +139,7 @@ public class PlaceServiceTests
     /// Официальное место может изменять только редактор от имени UnderEkat
     /// </summary>
     [Test]
-    public void test_UpdateOfficial_NotOfficialAuthor()
+    public void UpdateOfficial_NotOfficialAuthor()
     {
         var place = NewPlace(Guid.NewGuid());
         var service = CreateService(
@@ -152,7 +152,7 @@ public class PlaceServiceTests
     }
 
     [Test]
-    public void test_CreateOfficial_CollectionsUnavailable()
+    public void CreateOfficial_CollectionsUnavailable()
     {
         var service = CreateService(
             new FakePlaceRepository(), new FakeCollectionRepository(),

@@ -7,7 +7,7 @@ namespace UnderEkat.Api.Tests.Places;
 public class PlaceFreshnessTests
 {
     [Test]
-    public void test_From_NoChecks()
+    public void From_NoChecks()
     {
         var freshness = PlaceFreshness.From([]);
 
@@ -17,7 +17,7 @@ public class PlaceFreshnessTests
     }
 
     [Test]
-    public void test_From_LastCheckDecidesResult()
+    public void From_LastCheckDecidesResult()
     {
         var placeId = Guid.NewGuid();
         var older = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));
@@ -31,7 +31,7 @@ public class PlaceFreshnessTests
     }
 
     [Test]
-    public void test_From_ConfirmationCount()
+    public void From_ConfirmationCount()
     {
         var placeId = Guid.NewGuid();
         var first = new PlaceCheck(placeId, Guid.NewGuid(), true, new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc));

@@ -29,7 +29,7 @@ public class ArchitectureTests
     [TestCase("Contracts", "Controllers")]
     [TestCase("Contracts", "Configuration")]
     [TestCase("Controllers", "Infrastructure")]
-    public void test_Layer_ForbiddenDependency(string layer, string forbidden)
+    public void Layer_ForbiddenDependency(string layer, string forbidden)
     {
         var result = Types.InAssembly(ApiAssembly)
             .That().ResideInNamespaceStartingWith($"{Root}.{layer}")

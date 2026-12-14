@@ -9,7 +9,7 @@ namespace UnderEkat.Api.Tests.TestSupport;
 public class UnderEkatDbContextTests
 {
     [Test]
-    public void test_ChangeTags_Tracked()
+    public void ChangeTags_Tracked()
     {
         var options = new DbContextOptionsBuilder<UnderEkatDbContext>()
             .UseNpgsql("Host=localhost;Database=unused;Username=unused")
@@ -25,7 +25,7 @@ public class UnderEkatDbContextTests
     }
 
     [Test]
-    public void test_ChangePlaces_Tracked()
+    public void ChangePlaces_Tracked()
     {
         var options = new DbContextOptionsBuilder<UnderEkatDbContext>()
             .UseNpgsql("Host=localhost;Database=unused;Username=unused")

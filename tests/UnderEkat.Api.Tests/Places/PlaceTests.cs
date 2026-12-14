@@ -7,7 +7,7 @@ namespace UnderEkat.Api.Tests.Places;
 public class PlaceTests
 {
     [Test]
-    public void test_ChangeTags_Author()
+    public void ChangeTags_Author()
     {
         var owner = Guid.NewGuid();
         var place = new Place(owner, "House", "", new Coordinates(56, 60));
@@ -25,21 +25,21 @@ public class PlaceTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase("   ")]
-    public void test_Create_EmptyName(string? name)
+    public void Create_EmptyName(string? name)
     {
         Assert.Throws<ArgumentException>(() =>
             new Place(Guid.NewGuid(), name!, "", new Coordinates(56, 60)));
     }
 
     [Test]
-    public void test_Create_NoAuthor()
+    public void Create_NoAuthor()
     {
         Assert.Throws<ArgumentException>(() =>
             new Place(Guid.Empty, "House", "", new Coordinates(56, 60)));
     }
 
     [Test]
-    public void test_Update_ByAuthor()
+    public void Update_ByAuthor()
     {
         var authorId = Guid.NewGuid();
         var place = new Place(authorId, "Old name", "", new Coordinates(56, 60), address: "Old address");
@@ -53,7 +53,7 @@ public class PlaceTests
     }
 
     [Test]
-    public void test_Update_ByStranger()
+    public void Update_ByStranger()
     {
         var place = new Place(Guid.NewGuid(), "House", "", new Coordinates(56, 60));
         var strangerId = Guid.NewGuid();
@@ -65,7 +65,7 @@ public class PlaceTests
     }
 
     [Test]
-    public void test_Delete_ByStranger()
+    public void Delete_ByStranger()
     {
         var place = new Place(Guid.NewGuid(), "House", "", new Coordinates(56, 60));
         var strangerId = Guid.NewGuid();
@@ -76,7 +76,7 @@ public class PlaceTests
     }
 
     [Test]
-    public void test_Update_DeletedPlace()
+    public void Update_DeletedPlace()
     {
         var authorId = Guid.NewGuid();
         var place = new Place(authorId, "House", "", new Coordinates(56, 60));
@@ -89,7 +89,7 @@ public class PlaceTests
     }
 
     [Test]
-    public void test_IsAvailableTo_AuthorNotPublished()
+    public void IsAvailableTo_AuthorNotPublished()
     {
         var authorId = Guid.NewGuid();
         var place = new Place(authorId, "House", "", new Coordinates(56, 60));
@@ -99,7 +99,7 @@ public class PlaceTests
     }
 
     [Test]
-    public void test_IsAvailableTo_StrangerPublished()
+    public void IsAvailableTo_StrangerPublished()
     {
         var authorId = Guid.NewGuid();
         var place = new Place(authorId, "House", "", new Coordinates(56, 60));
@@ -109,7 +109,7 @@ public class PlaceTests
     }
 
     [Test]
-    public void test_IsAvailableTo_Deleted()
+    public void IsAvailableTo_Deleted()
     {
         var authorId = Guid.NewGuid();
         var place = new Place(authorId, "House", "", new Coordinates(56, 60));

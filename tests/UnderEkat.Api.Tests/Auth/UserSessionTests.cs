@@ -6,7 +6,7 @@ namespace UnderEkat.Api.Tests.Auth;
 public class UserSessionTests
 {
     [Test]
-    public void test_IsActive_NewSession()
+    public void IsActive_NewSession()
     {
         var session = new UserSession(Guid.NewGuid(), "test-token-hash", DateTime.UtcNow.AddDays(7));
 
@@ -14,7 +14,7 @@ public class UserSessionTests
     }
 
     [Test]
-    public void test_IsActive_Expired()
+    public void IsActive_Expired()
     {
         var session = new UserSession(Guid.NewGuid(), "test-token-hash", DateTime.UtcNow.AddDays(7));
 
@@ -24,7 +24,7 @@ public class UserSessionTests
     }
 
     [Test]
-    public void test_Terminate_OneSession()
+    public void Terminate_OneSession()
     {
         var userId = Guid.NewGuid();
         var expiresAt = DateTime.UtcNow.AddDays(7);
@@ -39,7 +39,7 @@ public class UserSessionTests
     }
 
     [Test]
-    public void test_Terminate_Twice()
+    public void Terminate_Twice()
     {
         var session = new UserSession(Guid.NewGuid(), "test-token-hash", DateTime.UtcNow.AddDays(7));
         session.Terminate();
@@ -51,7 +51,7 @@ public class UserSessionTests
     }
 
     [Test]
-    public void test_Create_NoUser()
+    public void Create_NoUser()
     {
         Assert.Throws<ArgumentException>(() =>
             new UserSession(Guid.Empty, "test-token-hash", DateTime.UtcNow.AddDays(7)));
@@ -60,14 +60,14 @@ public class UserSessionTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase("   ")]
-    public void test_Create_NoTokenHash(string? tokenHash)
+    public void Create_NoTokenHash(string? tokenHash)
     {
         Assert.Throws<ArgumentException>(() =>
             new UserSession(Guid.NewGuid(), tokenHash!, DateTime.UtcNow.AddDays(7)));
     }
 
     [Test]
-    public void test_Create_PastExpiration()
+    public void Create_PastExpiration()
     {
         Assert.Throws<ArgumentException>(() =>
             new UserSession(Guid.NewGuid(), "test-token-hash", DateTime.UtcNow.AddDays(-1)));

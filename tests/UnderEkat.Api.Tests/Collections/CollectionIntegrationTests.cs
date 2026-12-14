@@ -47,7 +47,7 @@ public class CollectionIntegrationTests
     public void TearDown() => client.Dispose();
 
     [Test]
-    public async Task test_ChangeVisibility_ConcurrentPlaceCreation()
+    public async Task ChangeVisibility_ConcurrentPlaceCreation()
     {
         for (var i = 0; i < 20; i++)
         {
@@ -74,7 +74,7 @@ public class CollectionIntegrationTests
     }
 
     [Test]
-    public async Task test_CreatePersonalPlace_StrangerCollection()
+    public async Task CreatePersonalPlace_StrangerCollection()
     {
         var owner = await RegisterAndLoginAsync();
         var collectionId = await CreateCollectionAsync(owner);
@@ -86,7 +86,7 @@ public class CollectionIntegrationTests
     }
 
     [Test]
-    public async Task test_Save_OtherPublicCollection_ReturnsNoContent()
+    public async Task Save_OtherPublicCollection_ReturnsNoContent()
     {
         var owner = await RegisterAndLoginAsync();
         var collectionId = await CreateCollectionAsync(owner);
@@ -100,7 +100,7 @@ public class CollectionIntegrationTests
     }
 
     [Test]
-    public async Task test_DeletePersonal_Idempotent_ReturnsNoContent()
+    public async Task DeletePersonal_Idempotent_ReturnsNoContent()
     {
         var owner = await RegisterAndLoginAsync();
         var collectionId = await CreateCollectionAsync(owner);

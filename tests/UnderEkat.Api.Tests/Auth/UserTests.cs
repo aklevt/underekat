@@ -6,7 +6,7 @@ namespace UnderEkat.Api.Tests.Auth;
 public class UserTests
 {
     [Test]
-    public void test_Create_LoginCase()
+    public void Create_LoginCase()
     {
         var user = new User("Username", "test-hash");
         var other = new User("username", "test-hash");
@@ -19,7 +19,7 @@ public class UserTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase("   ")]
-    public void test_Create_EmptyLogin(string? login)
+    public void Create_EmptyLogin(string? login)
     {
         Assert.Throws<ArgumentException>(() => new User(login!, "test-hash"));
     }
@@ -27,13 +27,13 @@ public class UserTests
     [TestCase("user name")]
     [TestCase("user@example.com")]
     [TestCase("Пользователь")]
-    public void test_Create_InvalidLogin(string login)
+    public void Create_InvalidLogin(string login)
     {
         Assert.Throws<ArgumentException>(() => new User(login, "test-hash"));
     }
 
     [Test]
-    public void test_Create_AllowedCharacters()
+    public void Create_AllowedCharacters()
     {
         var user = new User("Username_123-test", "test-hash");
 
@@ -45,7 +45,7 @@ public class UserTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase("   ")]
-    public void test_Create_NoPasswordHash(string? passwordHash)
+    public void Create_NoPasswordHash(string? passwordHash)
     {
         Assert.Throws<ArgumentException>(() => new User("username", passwordHash!));
     }

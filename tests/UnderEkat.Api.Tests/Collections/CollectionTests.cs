@@ -9,19 +9,19 @@ public class CollectionTests
     [TestCase(null)]
     [TestCase("")]
     [TestCase("   ")]
-    public void test_Create_EmptyName(string? name)
+    public void Create_EmptyName(string? name)
     {
         Assert.Throws<ArgumentException>(() => new PlaceCollection(Guid.NewGuid(), name!));
     }
 
     [Test]
-    public void test_Create_NoOwner()
+    public void Create_NoOwner()
     {
         Assert.Throws<ArgumentException>(() => new PlaceCollection(Guid.Empty, "Architecture"));
     }
 
     [Test]
-    public void test_AddPlace_Twice()
+    public void AddPlace_Twice()
     {
         var ownerId = Guid.NewGuid();
         var collection = new PlaceCollection(ownerId, "Architecture");
@@ -34,7 +34,7 @@ public class CollectionTests
     }
 
     [Test]
-    public void test_Change_ByStranger()
+    public void Change_ByStranger()
     {
         var ownerId = Guid.NewGuid();
         var collection = new PlaceCollection(ownerId, "Architecture");
@@ -49,7 +49,7 @@ public class CollectionTests
     }
 
     [Test]
-    public void test_RemovePlace_OneCollection()
+    public void RemovePlace_OneCollection()
     {
         var ownerId = Guid.NewGuid();
         var place = new Place(Guid.NewGuid(), "House", "", new Coordinates(56, 60));
@@ -66,7 +66,7 @@ public class CollectionTests
     }
 
     [Test]
-    public void test_Delete_WithPlace()
+    public void Delete_WithPlace()
     {
         var ownerId = Guid.NewGuid();
         var place = new Place(Guid.NewGuid(), "House", "", new Coordinates(56, 60));

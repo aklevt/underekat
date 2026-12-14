@@ -20,27 +20,27 @@ public class PlaceEditingTests
     }
 
     [Test]
-    public void test_CanEdit_Author() =>
+    public void CanEdit_Author() =>
         Assert.That(PlaceEditing.CanEdit(userPlace, authorId, false), Is.True);
 
     [Test]
-    public void test_CanEdit_Stranger() =>
+    public void CanEdit_Stranger() =>
         Assert.That(PlaceEditing.CanEdit(userPlace, Guid.NewGuid(), false), Is.False);
 
     [Test]
-    public void test_CanEdit_Guest() =>
+    public void CanEdit_Guest() =>
         Assert.That(PlaceEditing.CanEdit(userPlace, null, false), Is.False);
 
     [Test]
-    public void test_CanEdit_EditorOfficialPlace() =>
+    public void CanEdit_EditorOfficialPlace() =>
         Assert.That(PlaceEditing.CanEdit(officialPlace, Guid.NewGuid(), true), Is.True);
 
     [Test]
-    public void test_CanEdit_EditorOtherUserPlace() =>
+    public void CanEdit_EditorOtherUserPlace() =>
         Assert.That(PlaceEditing.CanEdit(userPlace, Guid.NewGuid(), true), Is.False);
 
     [Test]
-    public void test_CanEdit_DeletedPlace()
+    public void CanEdit_DeletedPlace()
     {
         userPlace.Delete(authorId);
 

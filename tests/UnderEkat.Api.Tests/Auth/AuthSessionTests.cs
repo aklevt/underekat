@@ -13,7 +13,7 @@ namespace UnderEkat.Api.Tests.Auth;
 public class AuthCurrentUserTests
 {
     [Test]
-    public async Task test_GetCurrentUser_ActiveSession()
+    public async Task GetCurrentUser_ActiveSession()
     {
         var user = new User("Username", "test-password-hash");
         var users = new FakeUserRepository();
@@ -33,7 +33,7 @@ public class AuthCurrentUserTests
 
     [TestCase(null)]
     [TestCase("unknown-token")]
-    public async Task test_GetCurrentUser_NoValidSession(string? token)
+    public async Task GetCurrentUser_NoValidSession(string? token)
     {
         var user = new User("username", "test-password-hash");
         var users = new FakeUserRepository();
@@ -49,7 +49,7 @@ public class AuthCurrentUserTests
     }
 
     [Test]
-    public async Task test_GetCurrentUser_TerminatedSession()
+    public async Task GetCurrentUser_TerminatedSession()
     {
         var user = new User("username", "test-password-hash");
         var users = new FakeUserRepository();
@@ -67,7 +67,7 @@ public class AuthCurrentUserTests
     }
 
     [Test]
-    public async Task test_GetCurrentUser_UserMissing()
+    public async Task GetCurrentUser_UserMissing()
     {
         var token = SessionToken.Create();
         var sessions = new FakeUserSessionRepository();
@@ -83,7 +83,7 @@ public class AuthCurrentUserTests
 public class AuthLogoutTests
 {
     [Test]
-    public async Task test_Logout_TerminatesCurrentSession()
+    public async Task Logout_TerminatesCurrentSession()
     {
         var userId = Guid.NewGuid();
         var first = new UserSession(userId, SessionToken.Hash("first-token"), DateTime.UtcNow.AddDays(7));
@@ -106,7 +106,7 @@ public class AuthLogoutTests
     }
 
     [Test]
-    public async Task test_Logout_CurrentUserUnauthorized()
+    public async Task Logout_CurrentUserUnauthorized()
     {
         var users = new FakeUserRepository();
         var user = AuthTestFactory.AddUser(users, "username", "sample password");
@@ -122,7 +122,7 @@ public class AuthLogoutTests
     }
 
     [Test]
-    public async Task test_Logout_RepeatIsIdempotent()
+    public async Task Logout_RepeatIsIdempotent()
     {
         var users = new FakeUserRepository();
         var user = AuthTestFactory.AddUser(users, "username", "sample password");
@@ -142,7 +142,7 @@ public class AuthLogoutTests
 
     [TestCase(null)]
     [TestCase("unknown-token")]
-    public async Task test_Logout_NoSession(string? token)
+    public async Task Logout_NoSession(string? token)
     {
         var sessions = new FakeUserSessionRepository();
         var controller = AuthTestFactory.CreateController(new FakeUserRepository(), sessions, token);
@@ -155,7 +155,7 @@ public class AuthLogoutTests
     }
 
     [Test]
-    public void test_Logout_SaveFailure()
+    public void Logout_SaveFailure()
     {
         var session = new UserSession(Guid.NewGuid(), SessionToken.Hash("test-token"), DateTime.UtcNow.AddDays(7));
         var sessions = new FakeUserSessionRepository { FailOnSave = true };

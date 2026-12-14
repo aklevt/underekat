@@ -14,7 +14,7 @@ namespace UnderEkat.Api.Tests.Auth;
 public class AuthLoginTests
 {
     [Test]
-    public async Task test_Login_CreatesSession()
+    public async Task Login_CreatesSession()
     {
         var hasher = new PasswordHasher<string>();
         var users = new FakeUserRepository();
@@ -41,7 +41,7 @@ public class AuthLoginTests
     [TestCase("username", "")]
     [TestCase(null, "sample password")]
     [TestCase("username", null)]
-    public void test_Login_InvalidCredentials(string? login, string? password)
+    public void Login_InvalidCredentials(string? login, string? password)
     {
         var users = new FakeUserRepository();
         AuthTestFactory.AddUser(users, "username", "sample password");
@@ -56,7 +56,7 @@ public class AuthLoginTests
     }
 
     [Test]
-    public async Task test_Login_SeparateSessions()
+    public async Task Login_SeparateSessions()
     {
         var users = new FakeUserRepository();
         AuthTestFactory.AddUser(users, "username", "sample password");
@@ -73,7 +73,7 @@ public class AuthLoginTests
     }
 
     [Test]
-    public void test_Login_SaveFailure()
+    public void Login_SaveFailure()
     {
         var users = new FakeUserRepository();
         AuthTestFactory.AddUser(users, "username", "sample password");
@@ -88,7 +88,7 @@ public class AuthLoginTests
 public class AuthLoginControllerTests
 {
     [Test]
-    public async Task test_Login_SetsCookie()
+    public async Task Login_SetsCookie()
     {
         var users = new FakeUserRepository();
         AuthTestFactory.AddUser(users, "username", "sample password");
@@ -112,7 +112,7 @@ public class AuthLoginControllerTests
 
     [TestCase("missing", "sample password")]
     [TestCase("username", "wrong password")]
-    public async Task test_Login_InvalidCredentials(string login, string password)
+    public async Task Login_InvalidCredentials(string login, string password)
     {
         var users = new FakeUserRepository();
         AuthTestFactory.AddUser(users, "username", "sample password");
@@ -129,7 +129,7 @@ public class AuthLoginControllerTests
     }
 
     [Test]
-    public void test_Login_SaveFailure_NoCookie()
+    public void Login_SaveFailure_NoCookie()
     {
         var users = new FakeUserRepository();
         AuthTestFactory.AddUser(users, "username", "sample password");

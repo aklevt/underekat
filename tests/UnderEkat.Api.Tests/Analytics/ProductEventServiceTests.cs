@@ -12,7 +12,7 @@ public class ProductEventServiceTests
     private static readonly DateTime Now = new(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
 
     [Test]
-    public async Task test_Record_MapOpened()
+    public async Task Record_MapOpened()
     {
         var events = new FakeProductEventRecorder();
         var service = new ProductEventService(events);
@@ -31,7 +31,7 @@ public class ProductEventServiceTests
     }
 
     [Test]
-    public async Task test_Record_WithoutVisit()
+    public async Task Record_WithoutVisit()
     {
         var events = new FakeProductEventRecorder();
         var service = new ProductEventService(events);
@@ -44,7 +44,7 @@ public class ProductEventServiceTests
     }
 
     [Test]
-    public async Task test_Record_EmptyId()
+    public async Task Record_EmptyId()
     {
         var events = new FakeProductEventRecorder();
         var service = new ProductEventService(events);
@@ -57,7 +57,7 @@ public class ProductEventServiceTests
     }
 
     [Test]
-    public async Task test_Record_SignedInWithoutUser()
+    public async Task Record_SignedInWithoutUser()
     {
         var events = new FakeProductEventRecorder();
         var service = new ProductEventService(events);
@@ -70,7 +70,7 @@ public class ProductEventServiceTests
     }
 
     [Test]
-    public async Task test_Record_PlaceOpenedWithoutSource()
+    public async Task Record_PlaceOpenedWithoutSource()
     {
         var events = new FakeProductEventRecorder();
         var service = new ProductEventService(events);
@@ -86,7 +86,7 @@ public class ProductEventServiceTests
     /// При первом достижении остановки сохраняется только id маршрута
     /// </summary>
     [Test]
-    public async Task test_Record_FirstStopReached()
+    public async Task Record_FirstStopReached()
     {
         var events = new FakeProductEventRecorder();
         var service = new ProductEventService(events);
