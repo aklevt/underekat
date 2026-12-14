@@ -66,6 +66,8 @@ public class Program
         builder.Services.AddScoped<FavoritePlaceService>();
         builder.Services.AddScoped<IPlaceRepository, EfPlaceRepository>();
         builder.Services.AddScoped<PlaceService>();
+        builder.Services.AddScoped<IPlaceCheckRepository, EfPlaceCheckRepository>();
+        builder.Services.AddScoped<PlaceCheckService>();
 
         var app = builder.Build();
 
