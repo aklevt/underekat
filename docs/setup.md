@@ -45,4 +45,6 @@ dotnet ef database update --project UnderEkat.Api.csproj -- --environment Develo
 dotnet run --project UnderEkat.Api.csproj --launch-profile http -- import data/import/places.json
 ```
 
-Дальше - [локальный запуск](local-run.md). При обычном запуске подготовку повторять не нужно. Если в Git появились новые миграции, выполнить `dotnet ef database update` из блока выше
+Дальше - [локальный запуск](local-run.md).
+При обычном запуске эти шаги повторять не надо, но если в Git появились новые
+миграции, база обновляется через через `dotnet ef database update` из блока выше
