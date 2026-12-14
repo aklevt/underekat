@@ -2,7 +2,7 @@ using NUnit.Framework;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.ValueObjects;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Collections;
 
 public class CollectionTests
 {

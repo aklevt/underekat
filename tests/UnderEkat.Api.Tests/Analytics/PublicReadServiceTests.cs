@@ -3,7 +3,7 @@ using UnderEkat.Api.Application;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.ValueObjects;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Analytics;
 
 public class PublicReadServiceTests
 {

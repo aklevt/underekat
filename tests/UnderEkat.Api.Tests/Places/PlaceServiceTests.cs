@@ -3,8 +3,9 @@ using UnderEkat.Api.Application;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.ValueObjects;
+using UnderEkat.Api.Tests.TestSupport;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Places;
 
 public class PlaceServiceTests
 {

@@ -6,8 +6,9 @@ using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Controllers;
 using UnderEkat.Api.Domain.Entities;
+using UnderEkat.Api.Tests.TestSupport;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Auth;
 
 public class FakeUserRepository : IUserRepository
 {

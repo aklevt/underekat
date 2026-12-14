@@ -7,7 +7,7 @@ using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Infrastructure;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Auth;
 
 public class EfUserRepositoryTests
 {

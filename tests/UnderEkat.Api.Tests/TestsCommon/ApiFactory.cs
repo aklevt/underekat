@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.TestSupport;
 
 /// <summary>
 /// Фабрика приложения для интеграционных тестов на контейнерной PostgreSQL

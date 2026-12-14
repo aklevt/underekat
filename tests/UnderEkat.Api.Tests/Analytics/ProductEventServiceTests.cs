@@ -2,8 +2,9 @@ using System.Text.Json;
 using NUnit.Framework;
 using UnderEkat.Api.Application;
 using UnderEkat.Api.Contracts;
+using UnderEkat.Api.Tests.TestSupport;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Analytics;
 
 public class ProductEventServiceTests
 {

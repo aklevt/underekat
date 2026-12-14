@@ -1,8 +1,9 @@
 using NUnit.Framework;
 using UnderEkat.Api.Application;
 using UnderEkat.Api.Domain.Entities;
+using UnderEkat.Api.Tests.TestSupport;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Places;
 
 public class FavoritePlaceServiceTests
 {

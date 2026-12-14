@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using UnderEkat.Api.Domain.Entities;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Auth;
 
 public class UserTests
 {

@@ -2,8 +2,9 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using UnderEkat.Api.Infrastructure;
+using UnderEkat.Api.Tests.TestSupport;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Analytics;
 
 [TestFixture]
 public class ShortLinkIntegrationTests

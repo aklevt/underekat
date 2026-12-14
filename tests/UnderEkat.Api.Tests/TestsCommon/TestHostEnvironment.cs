@@ -1,7 +1,7 @@
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.TestSupport;
 
 internal class TestHostEnvironment : IHostEnvironment
 {

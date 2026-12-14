@@ -6,8 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Infrastructure;
+using UnderEkat.Api.Tests.TestSupport;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Collections;
 
 [TestFixture]
 public class CollectionIntegrationTests

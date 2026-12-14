@@ -8,7 +8,7 @@ using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Domain.Entities;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.Auth;
 
 public class AuthRegistrationTests
 {

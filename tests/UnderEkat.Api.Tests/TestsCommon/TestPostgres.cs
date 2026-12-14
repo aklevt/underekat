@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using Testcontainers.PostgreSql;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.TestSupport;
 
 /// <summary>
 /// Поднимает контейнер PostgreSQL для интеграционных тестов

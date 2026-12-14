@@ -4,7 +4,7 @@ using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.ValueObjects;
 using UnderEkat.Api.Infrastructure;
 
-namespace UnderEkat.Api.Tests;
+namespace UnderEkat.Api.Tests.TestSupport;
 
 public class UnderEkatDbContextTests
 {
