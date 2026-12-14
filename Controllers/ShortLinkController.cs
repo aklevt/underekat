@@ -1,17 +1,17 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using UnderEkat.Api.Application;
 using UnderEkat.Api.Configuration;
-using UnderEkat.Api.Infrastructure;
+using UnderEkat.Api.Domain.Entities;
 
 namespace UnderEkat.Api.Controllers;
 
 [ApiController]
 [AllowAnonymous]
 [Route("s")]
-public class ShortLinkController(UnderEkatDbContext db, IConfiguration configuration) : ControllerBase
+public class ShortLinkController(IProductEventRecorder events, IConfiguration configuration) : ControllerBase
 {
     private static readonly Regex ValidSlug = new(
         "^[a-z0-9_-]{1,32}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -48,7 +48,7 @@ public class ShortLinkController(UnderEkatDbContext db, IConfiguration configura
             visitId = headerVisitId;
         }
 
-        Guid? userId = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : (Guid?)null;
+        var userId = User.FindUserId();
 
         var ua = Request.Headers.UserAgent.ToString();
         var shortUa = ua.Length > 150 ? ua[..150] : ua;
@@ -64,8 +64,8 @@ public class ShortLinkController(UnderEkatDbContext db, IConfiguration configura
 
         try
         {
-            db.ProductEvents.Add(new ProductEvent(Guid.NewGuid(), visitorId, visitId, userId, "short_link_opened", payload));
-            await db.SaveChangesAsync(cancellationToken);
+            await events.RecordAsync(new ProductEvent(Guid.NewGuid(), visitorId, visitId, userId,
+                "short_link_opened", payload, DateTime.UtcNow), cancellationToken);
         }
         catch (Exception exception)
         {

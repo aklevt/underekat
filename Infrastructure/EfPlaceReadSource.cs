@@ -26,7 +26,7 @@ public class EfPlaceReadSource : IPlaceReadSource
         return await query.OrderBy(p => p.Name).ThenBy(p => p.Id).ToListAsync();
     }
 
-    public async Task<IReadOnlyList<Collection>> GetCollectionsAsync()
+    public async Task<IReadOnlyList<PlaceCollection>> GetCollectionsAsync()
     {
         return await db.Collections.AsNoTracking()
             .OrderBy(c => c.Name).ThenBy(c => c.Id).ToListAsync();
@@ -34,6 +34,10 @@ public class EfPlaceReadSource : IPlaceReadSource
 
     public async Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds)
     {
-        return await db.GetFreshnessAsync(placeIds);
+        var checks = await db.PlaceChecks.AsNoTracking()
+            .Where(check => placeIds.Contains(check.PlaceId)).ToListAsync();
+
+        return checks.GroupBy(check => check.PlaceId)
+            .ToDictionary(group => group.Key, group => PlaceFreshness.From(group));
     }
 }

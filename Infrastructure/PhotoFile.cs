@@ -1,11 +1,12 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using UnderEkat.Api.Application;
 
 namespace UnderEkat.Api.Infrastructure;
 
 internal static class PhotoFile
 {
-    public const int MaxBytes = 10 * 1024 * 1024;
+    public const int MaxBytes = IPlacePhotoService.MaxPhotoBytes;
     public const int MaxSide = 4096;
     public const int MaxPixels = 16_000_000;
     private const int BufferSize = 64 * 1024;

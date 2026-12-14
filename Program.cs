@@ -49,12 +49,26 @@ public class Program
         builder.Services.AddScoped<IPlaceReadSource, EfPlaceReadSource>();
         builder.Services.AddScoped<PublicReadService>();
         builder.Services.AddScoped<PlaceImporter>();
-        builder.Services.AddScoped<PlacePhotoService>();
+        builder.Services.AddScoped<IPlacePhotoService, PlacePhotoService>();
         builder.Services.AddScoped<PlacePhotoImporter>();
         builder.Services.AddScoped<IUserRepository, EfUserRepository>();
+        builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         builder.Services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
         builder.Services.AddScoped<IUserSessionRepository, EfUserSessionRepository>();
         builder.Services.AddScoped<AuthService>();
+        builder.Services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
+        builder.Services.AddScoped<FeedbackService>();
+        builder.Services.AddScoped<ICollectionRepository, EfCollectionRepository>();
+        builder.Services.AddScoped<CollectionService>();
+        builder.Services.AddScoped<IProductEventRecorder, EfProductEventRecorder>();
+        builder.Services.AddScoped<ProductEventService>();
+        builder.Services.AddScoped<SavedCollectionService>();
+        builder.Services.AddScoped<IFavoritePlaceRepository, EfFavoritePlaceRepository>();
+        builder.Services.AddScoped<FavoritePlaceService>();
+        builder.Services.AddScoped<IPlaceRepository, EfPlaceRepository>();
+        builder.Services.AddScoped<PlaceService>();
+        builder.Services.AddScoped<IPlaceCheckRepository, EfPlaceCheckRepository>();
+        builder.Services.AddScoped<PlaceCheckService>();
 
         var app = builder.Build();
 

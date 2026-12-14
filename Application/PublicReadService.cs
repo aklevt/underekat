@@ -49,7 +49,7 @@ public class PublicReadService
             .ToArray();
     }
 
-    internal static CollectionSummaryResponse ToCollectionSummary(Collection collection)
+    internal static CollectionSummaryResponse ToCollectionSummary(PlaceCollection collection)
     {
         return new CollectionSummaryResponse
         {
@@ -77,7 +77,7 @@ public class PublicReadService
     /// <summary>
     /// Собирает карточку подборки после проверки доступа
     /// </summary>
-    internal async Task<CollectionResponse> ToCollectionResponseAsync(Collection collection, Guid? readerId = null)
+    internal async Task<CollectionResponse> ToCollectionResponseAsync(PlaceCollection collection, Guid? readerId = null)
     {
         var places = (await source.GetPlacesAsync(collection.PlaceIds)).ToDictionary(place => place.Id);
         var freshness = await source.GetFreshnessAsync(places.Keys.ToArray());

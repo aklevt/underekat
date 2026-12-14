@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using UnderEkat.Api.Application;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.Enums;
 
@@ -15,7 +14,7 @@ public class UnderEkatDbContext : DbContext
     public const string UniquePhotoIndexName = "IX_place_photos_place_id_content_hash";
 
     public DbSet<Place> Places => Set<Place>();
-    public DbSet<Collection> Collections => Set<Collection>();
+    public DbSet<PlaceCollection> Collections => Set<PlaceCollection>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
@@ -25,80 +24,11 @@ public class UnderEkatDbContext : DbContext
     public DbSet<PlaceCheck> PlaceChecks => Set<PlaceCheck>();
     internal DbSet<ProductEvent> ProductEvents => Set<ProductEvent>();
 
-    /// <summary>
-    /// Блокирует запись подборки до конца транзакции
-    /// Если одновременно открыть доступ по ссылке и добавить свою метку, один запрос дождется другого
-    /// Так метка будет опубликована и доступна тем, кто откроет подборку по ссылке
-    /// </summary>
-    internal Task LockCollectionAsync(Guid id, Guid ownerId, CancellationToken cancellationToken)
-    {
-        return Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM collections WHERE id = {id} AND owner_id = {ownerId} FOR UPDATE", cancellationToken);
-    }
 
     public UnderEkatDbContext(DbContextOptions<UnderEkatDbContext> options)
         : base(options)
     {
     }
-
-    /// <summary>
-    /// Выбирает опубликованные метки, которые авторы не удалили
-    /// </summary>
-    internal IQueryable<Place> PublishedPlaces()
-    {
-        return Places.Where(place => place.IsPublished && !place.IsDeleted);
-    }
-
-    /// <summary>
-    /// Считает актуальность по оценкам для переданных мест, места без оценок в результат не входят
-    /// </summary>
-    internal async Task<Dictionary<Guid, PlaceFreshness>> GetFreshnessAsync(
-        Guid[] placeIds, CancellationToken cancellationToken = default)
-    {
-        var checks = await PlaceChecks.AsNoTracking()
-            .Where(check => placeIds.Contains(check.PlaceId)).ToListAsync(cancellationToken);
-
-        return checks.GroupBy(check => check.PlaceId).ToDictionary(group => group.Key, group =>
-        {
-            var last = group.MaxBy(check => check.CheckedAt)!;
-            return new PlaceFreshness(last.CheckedAt, last.Ok, group.Count(check => check.Ok));
-        });
-    }
-
-    /// <summary>
-    /// Проверяет доступ по ссылке и сохраняет подборку
-    /// </summary>
-    internal async Task<(bool IsAvailable, bool SavedNonempty)> TrySaveCollectionAsync(
-        Guid userId, Guid collectionId, CancellationToken cancellationToken)
-    {
-        // Повторное сохранение доступной подборки возвращает успех без создания дубля
-        var result = await Database.SqlQueryRaw<SavedCollectionWriteResult>("""
-            WITH available_collection AS (
-                SELECT c.id, EXISTS (
-                    SELECT 1 FROM collection_places cp JOIN places p ON p.id = cp.place_id
-                    WHERE cp.collection_id = c.id AND NOT p.is_deleted AND p.is_published
-                ) AS has_places
-                FROM collections c
-                WHERE c.id = {0} AND c.owner_id <> {1} AND c.is_public AND NOT c.is_deleted
-                FOR SHARE
-            ),
-            saved AS (
-                INSERT INTO saved_collections (user_id, collection_id)
-                SELECT {1}, id FROM available_collection
-                ON CONFLICT (user_id, collection_id) DO NOTHING
-                RETURNING 1
-            )
-            SELECT EXISTS (SELECT 1 FROM available_collection) AS "IsAvailable",
-                   EXISTS (SELECT 1 FROM saved) AND EXISTS (
-                       SELECT 1 FROM available_collection WHERE has_places
-                   ) AS "SavedNonempty"
-            """, collectionId, userId).ToListAsync(cancellationToken);
-
-        var write = result.Single();
-        return (write.IsAvailable, write.SavedNonempty);
-    }
-
-    private sealed record SavedCollectionWriteResult(bool IsAvailable, bool SavedNonempty);
 
     /// <summary>
     /// Вызывается EF Core для настройки таблиц мест, подборок и связей между ними
@@ -160,7 +90,7 @@ public class UnderEkatDbContext : DbContext
         saved.Property(s => s.UserId).HasColumnName("user_id");
         saved.Property(s => s.CollectionId).HasColumnName("collection_id");
         saved.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
-        saved.HasOne<Collection>().WithMany().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Restrict);
+        saved.HasOne<PlaceCollection>().WithMany().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureFeedback(ModelBuilder modelBuilder)
@@ -267,13 +197,13 @@ public class UnderEkatDbContext : DbContext
     }
 
     /// <summary>
-    /// Описывает хранение Collection в collections, а списка PlaceLinks в collection_places
+    /// Описывает хранение PlaceCollection в collections, а списка PlaceLinks в collection_places
     /// Изменения связей сохраняются в БД при вызове SaveChanges
     /// Удаление связи из списка исключает место из подборки, но не удаляет само место
     /// </summary>
     private static void ConfigureCollections(ModelBuilder modelBuilder)
     {
-        var collection = modelBuilder.Entity<Collection>();
+        var collection = modelBuilder.Entity<PlaceCollection>();
 
         collection.ToTable("collections");
         collection.HasKey(c => c.Id);

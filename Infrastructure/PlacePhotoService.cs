@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using UnderEkat.Api.Application;
+using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Domain.Entities;
 
 namespace UnderEkat.Api.Infrastructure;
@@ -8,6 +10,7 @@ namespace UnderEkat.Api.Infrastructure;
 /// Хранит фото в каталоге приложения и связывает их с местами в PostgreSQL
 /// </summary>
 public class PlacePhotoService(UnderEkatDbContext db, IConfiguration configuration, ILogger<PlacePhotoService> logger)
+    : IPlacePhotoService
 {
     private static readonly SemaphoreSlim photoWriteLock = new(1, 1);
     private readonly string root = Path.TrimEndingDirectorySeparator(
@@ -23,7 +26,8 @@ public class PlacePhotoService(UnderEkatDbContext db, IConfiguration configurati
 
     public Task<bool> IsPlacePublishedAsync(Guid placeId, CancellationToken cancellationToken)
     {
-        return db.PublishedPlaces().AnyAsync(place => place.Id == placeId, cancellationToken);
+        return db.Places.AnyAsync(
+            place => place.Id == placeId && place.IsPublished && !place.IsDeleted, cancellationToken);
     }
 
     public Task<PlacePhoto[]> ListAsync(Guid placeId, CancellationToken cancellationToken)
@@ -38,7 +42,14 @@ public class PlacePhotoService(UnderEkatDbContext db, IConfiguration configurati
             photo => photo.PlaceId == placeId && photo.Id == photoId, cancellationToken);
     }
 
-    public string GetPath(PlacePhoto photo) => Path.Combine(root, photo.StorageKey);
+    public Stream OpenRead(PlacePhoto photo)
+    {
+        EnsureStorageMounted();
+        return new FileStream(GetPath(photo), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+            bufferSize: 65536, useAsync: true);
+    }
+
+    private string GetPath(PlacePhoto photo) => Path.Combine(root, photo.StorageKey);
 
     /// <summary>
     /// Проверяет точку монтирования по таблице Linux до обращения к каталогу фото
