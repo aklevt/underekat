@@ -1,15 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.Enums;
-using UnderEkat.Api.Infrastructure;
 
 namespace UnderEkat.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/places/{placeId:guid}/photos")]
-public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoController> logger) : ControllerBase
+public class PlacePhotoController(IPlacePhotoService photos, ILogger<PlacePhotoController> logger) : ControllerBase
 {
     private bool IsEditor => User.IsInRole(nameof(UserRole.Editor));
 
@@ -45,9 +45,7 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
 
         try
         {
-            photos.EnsureStorageMounted();
-            var stream = new FileStream(photos.GetPath(photo), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
-                bufferSize: 65536, useAsync: true);
+            var stream = photos.OpenRead(photo);
             Response.Headers["X-Content-Type-Options"] = "nosniff";
             return File(stream, photo.ContentType);
         }
@@ -64,7 +62,7 @@ public class PlacePhotoController(PlacePhotoService photos, ILogger<PlacePhotoCo
     [Authorize]
     [HttpPost]
     [Consumes("application/octet-stream", "image/jpeg", "image/png")]
-    [RequestSizeLimit(PhotoFile.MaxBytes)]
+    [RequestSizeLimit(IPlacePhotoService.MaxPhotoBytes)]
     [ProducesResponseType<PhotoResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<PhotoResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]

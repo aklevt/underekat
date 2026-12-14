@@ -1,9 +1,11 @@
+using UnderEkat.Api.Application;
+
 namespace UnderEkat.Api.Infrastructure;
 
-public class PlacePhotoImporter(PlacePhotoService photos)
+public class PlacePhotoImporter(IPlacePhotoService photos)
 {
     /// <summary>
-    /// Обрабатывает локальные файлы по одному. Имя каталога каждого места должно совпадать с его UUID
+    /// Импортирует фото из локальных подкаталогов, названных по UUID места
     /// </summary>
     public async Task<int> ImportAsync(string directory, bool dryRun, CancellationToken cancellationToken)
     {

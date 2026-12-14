@@ -49,7 +49,7 @@ public class Program
         builder.Services.AddScoped<IPlaceReadSource, EfPlaceReadSource>();
         builder.Services.AddScoped<PublicReadService>();
         builder.Services.AddScoped<PlaceImporter>();
-        builder.Services.AddScoped<PlacePhotoService>();
+        builder.Services.AddScoped<IPlacePhotoService, PlacePhotoService>();
         builder.Services.AddScoped<PlacePhotoImporter>();
         builder.Services.AddScoped<IUserRepository, EfUserRepository>();
         builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
