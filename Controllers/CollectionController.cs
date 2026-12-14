@@ -1,27 +1,22 @@
-using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using UnderEkat.Api.Application;
 using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
-using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.Enums;
-using UnderEkat.Api.Infrastructure;
 
 namespace UnderEkat.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/collections")]
-public class CollectionController(
-    PublicReadService readService, IProductEventRecorder events, UnderEkatDbContext db) : ControllerBase
+public class CollectionController(CollectionService collections) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Получить подборки с главной")]
     [ProducesResponseType<CollectionSummaryResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CollectionSummaryResponse[]>> GetHomeCollections()
     {
-        return Ok(await readService.GetHomeCollectionsAsync());
+        return Ok(await collections.GetHomeAsync());
     }
 
     [Authorize(Roles = nameof(UserRole.Editor))]
@@ -29,15 +24,7 @@ public class CollectionController(
     [EndpointSummary("Получить подборки UnderEkat с доступом по ссылке для новой метки")]
     public async Task<CollectionSummaryResponse[]> GetOfficial(CancellationToken cancellationToken)
     {
-        return await db.Collections
-            .Where(c => c.OwnerId == SystemUsers.UnderEkatId && c.IsPublic && !c.IsDeleted)
-            .OrderBy(c => c.Name)
-            .Select(c => new CollectionSummaryResponse
-            {
-                Id = c.Id, Name = c.Name, IsPublic = c.IsPublic,
-                Description = c.Description, Icon = c.Icon, Tint = c.Tint
-            })
-            .ToArrayAsync(cancellationToken);
+        return await collections.GetOfficialAsync(cancellationToken);
     }
 
     [Authorize]
@@ -47,19 +34,7 @@ public class CollectionController(
     [ProducesResponseType<CollectionSummaryResponse[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CollectionSummaryResponse[]>> GetPersonal(CancellationToken cancellationToken)
     {
-        var ownerId = User.GetUserId();
-        var collections = await db.Collections
-            .Where(c => c.OwnerId == ownerId && !c.IsDeleted)
-            .OrderBy(c => c.Name)
-            .ThenBy(c => c.Id)
-            .Select(c => new CollectionSummaryResponse
-            {
-                Id = c.Id, Name = c.Name, IsPublic = c.IsPublic,
-                Description = c.Description, Icon = c.Icon, Tint = c.Tint
-            })
-            .ToArrayAsync(cancellationToken);
-
-        return Ok(collections);
+        return Ok(await collections.GetPersonalAsync(User.GetUserId(), cancellationToken));
     }
 
     [Authorize]
@@ -70,38 +45,29 @@ public class CollectionController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CollectionResponse>> GetPersonalCollection(Guid id, CancellationToken cancellationToken)
     {
-        var ownerId = User.GetUserId();
-        var collection = await db.Collections.AsNoTracking().FirstOrDefaultAsync(
-            c => c.Id == id && c.OwnerId == ownerId && !c.IsDeleted, cancellationToken);
-
-        if (collection is null)
-            return NotFound();
-
-        return Ok(await readService.ToCollectionResponseAsync(collection, ownerId));
+        var collection = await collections.GetPersonalAsync(id, User.GetUserId(), cancellationToken);
+        return collection is null ? NotFound() : Ok(collection);
     }
 
     [Authorize]
     [HttpPost("mine")]
     [EndpointSummary("Создать подборку, доступную только владельцу")]
     [ProducesResponseType<CollectionResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CollectionResponse>> CreatePersonal(
         CreateCollectionRequest request, CancellationToken cancellationToken)
     {
-        Collection collection;
         try
         {
-            collection = new Collection(User.GetUserId(), request.Name);
+            var collection = await collections.CreatePersonalAsync(
+                User.GetUserId(), request, cancellationToken);
+
+            return CreatedAtRoute(nameof(GetPersonalCollection), new { id = collection.Id }, collection);
         }
         catch (ArgumentException exception)
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
         }
-
-        db.Collections.Add(collection);
-        await db.SaveChangesAsync(cancellationToken);
-
-        var response = new CollectionResponse { Id = collection.Id, Name = collection.Name };
-        return CreatedAtRoute(nameof(GetPersonalCollection), new { id = collection.Id }, response);
     }
 
     [Authorize]
@@ -110,10 +76,20 @@ public class CollectionController(
     [ProducesResponseType<CollectionSummaryResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> UpdatePersonal(
+    public async Task<IActionResult> UpdatePersonal(
         Guid id, UpdateCollectionRequest request, CancellationToken cancellationToken)
     {
-        return SavePersonalCollectionAsync(id, request, request.IsPublic, cancellationToken);
+        try
+        {
+            var collection = await collections.UpdatePersonalAsync(
+                id, User.GetUserId(), request, ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
+
+            return collection is null ? NotFound() : Ok(collection);
+        }
+        catch (ArgumentException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
+        }
     }
 
     [Authorize]
@@ -122,10 +98,21 @@ public class CollectionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> ChangePersonalLinkAccess(
+    public async Task<IActionResult> ChangePersonalLinkAccess(
         Guid id, ChangeCollectionVisibilityRequest request, CancellationToken cancellationToken)
     {
-        return SavePersonalCollectionAsync(id, null, request.IsPublic!.Value, cancellationToken);
+        try
+        {
+            var changed = await collections.ChangeVisibilityAsync(
+                id, User.GetUserId(), request.IsPublic!.Value,
+                ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
+
+            return changed ? NoContent() : NotFound();
+        }
+        catch (ArgumentException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
+        }
     }
 
     [Authorize]
@@ -135,106 +122,8 @@ public class CollectionController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletePersonal(Guid id, CancellationToken cancellationToken)
     {
-        var ownerId = User.GetUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.ReadCommitted, cancellationToken);
-        await db.LockCollectionAsync(id, ownerId, cancellationToken);
-        var collection = await db.Collections.FirstOrDefaultAsync(
-            c => c.Id == id && c.OwnerId == ownerId, cancellationToken);
-
-        if (collection is null)
-            return NotFound();
-
-        collection.Delete(ownerId);
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return NoContent();
-    }
-
-    /// <summary>
-    /// Сохраняет состав и доступ к подборке и публикует метки владельца, если подборка доступна по ссылке
-    /// </summary>
-    private async Task<IActionResult> SavePersonalCollectionAsync(
-        Guid id, UpdateCollectionRequest? request, bool? isPublic, CancellationToken cancellationToken)
-    {
-        var ownerId = User.GetUserId();
-
-        try
-        {
-            await using var transaction = await db.Database.BeginTransactionAsync(
-                IsolationLevel.ReadCommitted, cancellationToken);
-            await db.LockCollectionAsync(id, ownerId, cancellationToken);
-            var collection = await db.Collections.FirstOrDefaultAsync(
-                c => c.Id == id && c.OwnerId == ownerId && !c.IsDeleted, cancellationToken);
-
-            if (collection is null)
-                return NotFound();
-
-            var placeIds = request?.PlaceIds?.Distinct().ToArray();
-            var addedIds = placeIds?.Except(collection.PlaceIds).ToArray() ?? [];
-            if (addedIds.Length > 0 && !await CanAddPlacesAsync(ownerId, addedIds, cancellationToken))
-                return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Некоторые метки недоступны для добавления");
-
-            var wasPublic = collection.IsPublic;
-            var trackLink = (isPublic ?? wasPublic) && (!wasPublic || addedIds.Length > 0)
-                && ProductAnalytics.TryReadVisit(HttpContext, out _, out _);
-            var previousIds = collection.PlaceIds.ToArray();
-            var linkHadPlaces = trackLink && wasPublic
-                && await db.PublishedPlaces().AnyAsync(p => previousIds.Contains(p.Id), cancellationToken);
-
-            if (request is not null)
-            {
-                collection.Rename(ownerId, request.Name);
-                collection.ChangeAppearance(ownerId, request.Description, request.Icon, request.Tint);
-            }
-
-            if (placeIds is not null)
-            {
-                foreach (var removedId in collection.PlaceIds.Except(placeIds))
-                    collection.RemovePlace(ownerId, removedId);
-                foreach (var addedId in addedIds)
-                {
-                    collection.AddPlace(ownerId, addedId);
-                    events.Record(ProductAnalytics.ReadVisit(HttpContext), ownerId, "place_added_to_collection",
-                        new { collectionId = id, placeId = addedId });
-                }
-            }
-
-            if (isPublic.HasValue)
-                collection.ChangeVisibility(ownerId, isPublic.Value);
-
-            if (collection.IsPublic && (placeIds is not null || isPublic == true))
-            {
-                var finalIds = collection.PlaceIds.ToArray();
-                await db.Places.Where(p => finalIds.Contains(p.Id) && p.AuthorId == ownerId && !p.IsDeleted && !p.IsPublished)
-                    .ExecuteUpdateAsync(update => update.SetProperty(p => p.IsPublished, true), cancellationToken);
-
-                if (trackLink && !linkHadPlaces
-                    && await db.PublishedPlaces().AnyAsync(p => finalIds.Contains(p.Id), cancellationToken))
-                {
-                    events.Record(ProductAnalytics.ReadVisit(HttpContext), ownerId, "collection_link_available",
-                        new { collectionId = id });
-                }
-            }
-
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return request is null ? NoContent() : Ok(PublicReadService.ToCollectionSummary(collection));
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
-    }
-
-    /// <summary>
-    /// Проверяет, что новые метки принадлежат владельцу подборки или уже опубликованы
-    /// </summary>
-    private async Task<bool> CanAddPlacesAsync(Guid ownerId, Guid[] placeIds, CancellationToken cancellationToken)
-    {
-        var count = await db.Places.CountAsync(place => placeIds.Contains(place.Id) && !place.IsDeleted
-            && (place.AuthorId == ownerId || place.IsPublished), cancellationToken);
-        return count == placeIds.Length;
+        var deleted = await collections.DeletePersonalAsync(id, User.GetUserId(), cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 
     [HttpGet("{id:guid}", Name = nameof(GetCollection))]
@@ -244,11 +133,7 @@ public class CollectionController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CollectionResponse>> GetCollection(Guid id)
     {
-        var collection = await readService.GetCollectionAsync(id);
-
-        if (collection == null)
-            return NotFound();
-
-        return Ok(collection);
+        var collection = await collections.GetPublicAsync(id);
+        return collection is null ? NotFound() : Ok(collection);
     }
 }

@@ -83,6 +83,22 @@ public class FakeCollectionRepository : ICollectionRepository
         return Task.FromResult(Own);
     }
 
+    public Task<Collection?> FindOwnIncludingDeletedAsync(
+        Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Own);
+    }
+
+    public Task<IReadOnlyList<Collection>> GetPersonalAsync(
+        Guid ownerId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<IReadOnlyList<Collection>>([]);
+    }
+
+    public void Add(Collection collection)
+    {
+    }
+
     public Task<IReadOnlyList<Collection>> GetOfficialAsync(
         IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken)
     {
@@ -119,6 +135,18 @@ public class FakePlaceRepository : IPlaceRepository
         IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken)
     {
         return Task.FromResult(HasPublished);
+    }
+
+    public Task<bool> AllAvailableToAsync(
+        Guid userId, IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(true);
+    }
+
+    public Task<IReadOnlyList<Place>> GetTrackedAsync(
+        IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<IReadOnlyList<Place>>([]);
     }
 }
 

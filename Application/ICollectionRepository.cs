@@ -3,7 +3,7 @@ using UnderEkat.Api.Domain.Entities;
 namespace UnderEkat.Api.Application;
 
 /// <summary>
-/// Читает и изменяет сохраненные подборки пользователя
+/// Читает и изменяет сохраненные подборки пользователя, а также личные и официальные подборки
 /// </summary>
 public interface ICollectionRepository
 {
@@ -26,9 +26,25 @@ public interface ICollectionRepository
     Task LockOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Возвращает неудаленную подборку владельца
+    /// Возвращает неудаленную подборку владельца с отслеживанием изменений
     /// </summary>
     Task<Collection?> FindOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Возвращает подборку владельца с отслеживанием изменений, включая удаленную
+    /// </summary>
+    Task<Collection?> FindOwnIncludingDeletedAsync(
+        Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Возвращает неудаленные подборки владельца
+    /// </summary>
+    Task<IReadOnlyList<Collection>> GetPersonalAsync(Guid ownerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Добавляет новую подборку к текущим изменениям
+    /// </summary>
+    void Add(Collection collection);
 
     /// <summary>
     /// Возвращает подборки UnderEkat с доступом по ссылке

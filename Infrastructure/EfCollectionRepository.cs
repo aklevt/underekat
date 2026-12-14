@@ -81,6 +81,29 @@ public class EfCollectionRepository : ICollectionRepository
             cancellationToken);
     }
 
+    public Task<Collection?> FindOwnIncludingDeletedAsync(
+        Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
+    {
+        return db.Collections.FirstOrDefaultAsync(
+            collection => collection.Id == collectionId && collection.OwnerId == ownerId,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Collection>> GetPersonalAsync(
+        Guid ownerId, CancellationToken cancellationToken)
+    {
+        return await db.Collections.AsNoTracking()
+            .Where(collection => collection.OwnerId == ownerId && !collection.IsDeleted)
+            .OrderBy(collection => collection.Name)
+            .ThenBy(collection => collection.Id)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public void Add(Collection collection)
+    {
+        db.Collections.Add(collection);
+    }
+
     public async Task<IReadOnlyList<Collection>> GetOfficialAsync(
         IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken)
     {

@@ -121,6 +121,19 @@ public class Collection
     }
 
     /// <summary>
+    /// Публикует неудаленные места владельца подборки, входящие в ее состав
+    /// </summary>
+    public void PublishOwnerPlaces(IEnumerable<Place> places)
+    {
+        var placeIds = PlaceIds;
+        foreach (var place in places)
+        {
+            if (place.AuthorId == OwnerId && !place.IsDeleted && placeIds.Contains(place.Id))
+                place.Publish(OwnerId);
+        }
+    }
+
+    /// <summary>
     /// Проверяет название подборки
     /// </summary>
     private static string NormalizeName(string name)

@@ -48,4 +48,25 @@ public class EfPlaceRepository : IPlaceRepository
             place => placeIds.Contains(place.Id) && place.IsPublished && !place.IsDeleted,
             cancellationToken);
     }
+
+    public async Task<bool> AllAvailableToAsync(
+        Guid userId, IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken)
+    {
+        if (placeIds.Count == 0)
+            return true;
+
+        var count = await db.Places.CountAsync(
+            place => placeIds.Contains(place.Id) && !place.IsDeleted
+                && (place.AuthorId == userId || place.IsPublished),
+            cancellationToken);
+        return count == placeIds.Count;
+    }
+
+    public async Task<IReadOnlyList<Place>> GetTrackedAsync(
+        IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken)
+    {
+        return await db.Places
+            .Where(place => placeIds.Contains(place.Id))
+            .ToArrayAsync(cancellationToken);
+    }
 }

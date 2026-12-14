@@ -28,4 +28,16 @@ public interface IPlaceRepository
     void Add(Place place, PlaceCheck check);
 
     Task<bool> AnyPublishedAsync(IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Проверяет, что все места не удалены и доступны пользователю как автору или как опубликованные
+    /// </summary>
+    Task<bool> AllAvailableToAsync(
+        Guid userId, IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Возвращает места по id с отслеживанием изменений
+    /// </summary>
+    Task<IReadOnlyList<Place>> GetTrackedAsync(
+        IReadOnlyCollection<Guid> placeIds, CancellationToken cancellationToken);
 }

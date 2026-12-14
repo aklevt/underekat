@@ -59,6 +59,7 @@ public class Program
         builder.Services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
         builder.Services.AddScoped<FeedbackService>();
         builder.Services.AddScoped<ICollectionRepository, EfCollectionRepository>();
+        builder.Services.AddScoped<CollectionService>();
         builder.Services.AddScoped<IProductEventRecorder, EfProductEventRecorder>();
         builder.Services.AddScoped<ProductEventService>();
         builder.Services.AddScoped<SavedCollectionService>();
