@@ -46,29 +46,34 @@ public class Program
                 ?? throw new InvalidOperationException("Не настроено подключение к PostgreSQL");
             options.UseNpgsql(connectionString);
         });
-        builder.Services.AddScoped<IPlaceReadSource, EfPlaceReadSource>();
-        builder.Services.AddScoped<PublicReadService>();
-        builder.Services.AddScoped<PlaceImporter>();
-        builder.Services.AddScoped<IPlacePhotoService, PlacePhotoService>();
-        builder.Services.AddScoped<PlacePhotoImporter>();
-        builder.Services.AddScoped<IUserRepository, EfUserRepository>();
+        // Infrastructure
         builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
-        builder.Services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
-        builder.Services.AddScoped<IUserSessionRepository, EfUserSessionRepository>();
-        builder.Services.AddScoped<AuthService>();
-        builder.Services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
-        builder.Services.AddScoped<FeedbackService>();
-        builder.Services.AddScoped<ICollectionRepository, EfCollectionRepository>();
-        builder.Services.AddScoped<CollectionService>();
-        builder.Services.AddScoped<IProductEventRecorder, EfProductEventRecorder>();
-        builder.Services.AddScoped<ProductEventService>();
-        builder.Services.AddScoped<SavedCollectionService>();
-        builder.Services.AddScoped<IFavoritePlaceRepository, EfFavoritePlaceRepository>();
-        builder.Services.AddScoped<FavoritePlaceService>();
+        builder.Services.AddScoped<IPlaceReadSource, EfPlaceReadSource>();
         builder.Services.AddScoped<IPlaceRepository, EfPlaceRepository>();
-        builder.Services.AddScoped<PlaceService>();
+        builder.Services.AddScoped<ICollectionRepository, EfCollectionRepository>();
+        builder.Services.AddScoped<IFavoritePlaceRepository, EfFavoritePlaceRepository>();
         builder.Services.AddScoped<IPlaceCheckRepository, EfPlaceCheckRepository>();
+        builder.Services.AddScoped<IUserRepository, EfUserRepository>();
+        builder.Services.AddScoped<IUserSessionRepository, EfUserSessionRepository>();
+        builder.Services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
+        builder.Services.AddScoped<IProductEventRecorder, EfProductEventRecorder>();
+
+        // Application
+        builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
+        builder.Services.AddScoped<PublicReadService>();
+        builder.Services.AddScoped<PlaceService>();
+        builder.Services.AddScoped<CollectionService>();
+        builder.Services.AddScoped<SavedCollectionService>();
+        builder.Services.AddScoped<FavoritePlaceService>();
         builder.Services.AddScoped<PlaceCheckService>();
+        builder.Services.AddScoped<IPlacePhotoService, PlacePhotoService>();
+        builder.Services.AddScoped<AuthService>();
+        builder.Services.AddScoped<FeedbackService>();
+        builder.Services.AddScoped<ProductEventService>();
+
+        // Импорт данных
+        builder.Services.AddScoped<PlaceImporter>();
+        builder.Services.AddScoped<PlacePhotoImporter>();
 
         var app = builder.Build();
 

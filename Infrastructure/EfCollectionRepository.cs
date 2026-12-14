@@ -20,7 +20,7 @@ public class EfCollectionRepository : ICollectionRepository
         Guid userId, Guid collectionId, CancellationToken cancellationToken)
     {
         // Повторное сохранение доступной подборки возвращает успех без создания дубля (SavedNonempty = false)
-        var result = await db.Database.SqlQuery<SavedCollectionWriteResult>($"""
+        var results = await db.Database.SqlQuery<SavedCollectionWriteResult>($"""
             WITH available_collection AS (
                 SELECT c.id, EXISTS (
                     SELECT 1 FROM collection_places cp JOIN places p ON p.id = cp.place_id
@@ -41,8 +41,9 @@ public class EfCollectionRepository : ICollectionRepository
                    EXISTS (SELECT 1 FROM saved) AND EXISTS (
                        SELECT 1 FROM available_collection WHERE has_places
                    ) AS "SavedNonempty"
-            """).SingleAsync(cancellationToken);
+            """).ToListAsync(cancellationToken);
 
+        var result = results.Single();
         return (result.IsAvailable, result.SavedNonempty);
     }
 

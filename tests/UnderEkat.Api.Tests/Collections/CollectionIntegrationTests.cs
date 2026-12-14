@@ -86,6 +86,20 @@ public class CollectionIntegrationTests
     }
 
     [Test]
+    public async Task test_Save_OtherPublicCollection_ReturnsNoContent()
+    {
+        var owner = await RegisterAndLoginAsync();
+        var collectionId = await CreateCollectionAsync(owner);
+        Assert.That(await CreatePlaceAsync(owner, collectionId), Is.EqualTo(HttpStatusCode.Created));
+        Assert.That(await ChangeVisibilityAsync(collectionId, true, owner), Is.EqualTo(HttpStatusCode.NoContent));
+
+        await RegisterAndLoginAsync();
+
+        var response = await SendAsync(HttpMethod.Put, "/api/v1/collections/saved/" + collectionId, null);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+    }
+
+    [Test]
     public async Task test_DeletePersonal_Idempotent_ReturnsNoContent()
     {
         var owner = await RegisterAndLoginAsync();
