@@ -11,7 +11,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="UnderEkat.Api.Tests" />
-    <Content Remove="deploy/**;docs/**;data/**;scripts/**;compose.yaml;http-client.env.json" />
+    <Content Remove="deploy/**;docs/**;scripts/**;compose.yaml;http-client.env.json" />
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
     <Content Update="shortlinks.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
