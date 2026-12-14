@@ -13,7 +13,7 @@ public class PublicReadServiceTests
         var editorId = Guid.NewGuid();
         var officialPlace = new Place(SystemUsers.UnderEkatId, "House", "", new Coordinates(56, 60));
         var userPlace = new Place(editorId, "Tower", "", new Coordinates(56, 60));
-        var collection = new Collection(editorId, "Walk");
+        var collection = new PlaceCollection(editorId, "Walk");
         officialPlace.Publish(SystemUsers.UnderEkatId);
         userPlace.Publish(editorId);
         collection.IsFeatured = true;
@@ -37,8 +37,8 @@ public class PublicReadServiceTests
     {
         var ownerId = Guid.NewGuid();
         var place = new Place(ownerId, "House", "", new Coordinates(56, 60), address: "Main street, 1");
-        var first = new Collection(ownerId, "Architecture");
-        var second = new Collection(ownerId, "Walk");
+        var first = new PlaceCollection(ownerId, "Architecture");
+        var second = new PlaceCollection(ownerId, "Walk");
         first.AddPlace(ownerId, place.Id);
         second.AddPlace(ownerId, place.Id);
         var source = new TestReadSource { Places = [place], Collections = [first, second] };
@@ -84,7 +84,7 @@ public class PublicReadServiceTests
     {
         var authorId = Guid.NewGuid();
         var place = new Place(authorId, "House", "Description", new Coordinates(56, 60));
-        var collection = new Collection(authorId, "Architecture");
+        var collection = new PlaceCollection(authorId, "Architecture");
         collection.AddPlace(authorId, place.Id);
         collection.ChangeVisibility(authorId, true);
         var source = new TestReadSource { Places = [place], Collections = [collection] };
@@ -107,7 +107,7 @@ public class PublicReadServiceTests
     private class TestReadSource : IPlaceReadSource
     {
         public IReadOnlyList<Place> Places { get; set; } = [];
-        public IReadOnlyList<Collection> Collections { get; set; } = [];
+        public IReadOnlyList<PlaceCollection> Collections { get; set; } = [];
 
         public Task<IReadOnlyList<Place>> GetPlacesAsync(IReadOnlyCollection<Guid>? ids = null)
         {
@@ -115,7 +115,7 @@ public class PublicReadServiceTests
             return Task.FromResult(places);
         }
 
-        public Task<IReadOnlyList<Collection>> GetCollectionsAsync()
+        public Task<IReadOnlyList<PlaceCollection>> GetCollectionsAsync()
         {
             return Task.FromResult(Collections);
         }

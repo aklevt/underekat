@@ -56,8 +56,8 @@ public class FakeCollectionRepository : ICollectionRepository
 {
     public bool IsAvailable { get; init; }
     public bool SavedNonempty { get; init; }
-    public Collection? Own { get; init; }
-    public IReadOnlyList<Collection> Official { get; init; } = [];
+    public PlaceCollection? Own { get; init; }
+    public IReadOnlyList<PlaceCollection> Official { get; init; } = [];
 
     public Task<(bool IsAvailable, bool SavedNonempty)> TrySaveAsync(
         Guid userId, Guid collectionId, CancellationToken cancellationToken)
@@ -77,29 +77,29 @@ public class FakeCollectionRepository : ICollectionRepository
     public Task LockOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
         => Task.CompletedTask;
 
-    public Task<Collection?> FindOwnAsync(
+    public Task<PlaceCollection?> FindOwnAsync(
         Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
     {
         return Task.FromResult(Own);
     }
 
-    public Task<Collection?> FindOwnIncludingDeletedAsync(
+    public Task<PlaceCollection?> FindOwnIncludingDeletedAsync(
         Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
     {
         return Task.FromResult(Own);
     }
 
-    public Task<IReadOnlyList<Collection>> GetPersonalAsync(
+    public Task<IReadOnlyList<PlaceCollection>> GetPersonalAsync(
         Guid ownerId, CancellationToken cancellationToken)
     {
-        return Task.FromResult<IReadOnlyList<Collection>>([]);
+        return Task.FromResult<IReadOnlyList<PlaceCollection>>([]);
     }
 
-    public void Add(Collection collection)
+    public void Add(PlaceCollection collection)
     {
     }
 
-    public Task<IReadOnlyList<Collection>> GetOfficialAsync(
+    public Task<IReadOnlyList<PlaceCollection>> GetOfficialAsync(
         IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken)
     {
         return Task.FromResult(Official);
@@ -158,8 +158,8 @@ public class FakePlaceReadSource : IPlaceReadSource
     public Task<IReadOnlyList<Place>> GetPlacesAsync(IReadOnlyCollection<Guid>? ids = null)
         => Task.FromResult<IReadOnlyList<Place>>([]);
 
-    public Task<IReadOnlyList<Collection>> GetCollectionsAsync()
-        => Task.FromResult<IReadOnlyList<Collection>>([]);
+    public Task<IReadOnlyList<PlaceCollection>> GetCollectionsAsync()
+        => Task.FromResult<IReadOnlyList<PlaceCollection>>([]);
 
     public Task<IReadOnlyDictionary<Guid, PlaceFreshness>> GetFreshnessAsync(Guid[] placeIds)
     {

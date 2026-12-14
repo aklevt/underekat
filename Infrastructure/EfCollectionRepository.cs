@@ -78,7 +78,7 @@ public class EfCollectionRepository : ICollectionRepository
             cancellationToken);
     }
 
-    public Task<Collection?> FindOwnAsync(
+    public Task<PlaceCollection?> FindOwnAsync(
         Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
     {
         return db.Collections.FirstOrDefaultAsync(
@@ -86,7 +86,7 @@ public class EfCollectionRepository : ICollectionRepository
             cancellationToken);
     }
 
-    public Task<Collection?> FindOwnIncludingDeletedAsync(
+    public Task<PlaceCollection?> FindOwnIncludingDeletedAsync(
         Guid collectionId, Guid ownerId, CancellationToken cancellationToken)
     {
         return db.Collections.FirstOrDefaultAsync(
@@ -94,7 +94,7 @@ public class EfCollectionRepository : ICollectionRepository
             cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Collection>> GetPersonalAsync(
+    public async Task<IReadOnlyList<PlaceCollection>> GetPersonalAsync(
         Guid ownerId, CancellationToken cancellationToken)
     {
         return await db.Collections.AsNoTracking()
@@ -104,12 +104,12 @@ public class EfCollectionRepository : ICollectionRepository
             .ToArrayAsync(cancellationToken);
     }
 
-    public void Add(Collection collection)
+    public void Add(PlaceCollection collection)
     {
         db.Collections.Add(collection);
     }
 
-    public async Task<IReadOnlyList<Collection>> GetOfficialAsync(
+    public async Task<IReadOnlyList<PlaceCollection>> GetOfficialAsync(
         IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken)
     {
         var query = db.Collections.Where(collection =>

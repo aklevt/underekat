@@ -22,7 +22,7 @@ namespace UnderEkat.Api.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Collection", b =>
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.PlaceCollection", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -393,7 +393,7 @@ namespace UnderEkat.Api.Infrastructure.Migrations
                     b.ToTable("product_events", (string)null);
                 });
 
-            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.Collection", b =>
+            modelBuilder.Entity("UnderEkat.Api.Domain.Entities.PlaceCollection", b =>
                 {
                     b.OwnsMany("UnderEkat.Api.Domain.Entities.CollectionPlaceLink", "PlaceLinks", b1 =>
                         {
@@ -505,7 +505,7 @@ namespace UnderEkat.Api.Infrastructure.Migrations
 
             modelBuilder.Entity("UnderEkat.Api.Domain.Entities.SavedCollection", b =>
                 {
-                    b.HasOne("UnderEkat.Api.Domain.Entities.Collection", null)
+                    b.HasOne("UnderEkat.Api.Domain.Entities.PlaceCollection", null)
                         .WithMany()
                         .HasForeignKey("CollectionId")
                         .OnDelete(DeleteBehavior.Restrict)

@@ -28,27 +28,27 @@ public interface ICollectionRepository
     /// <summary>
     /// Возвращает неудаленную подборку владельца с отслеживанием изменений
     /// </summary>
-    Task<Collection?> FindOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
+    Task<PlaceCollection?> FindOwnAsync(Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Возвращает подборку владельца с отслеживанием изменений, включая удаленную
     /// </summary>
-    Task<Collection?> FindOwnIncludingDeletedAsync(
+    Task<PlaceCollection?> FindOwnIncludingDeletedAsync(
         Guid collectionId, Guid ownerId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Возвращает неудаленные подборки владельца
     /// </summary>
-    Task<IReadOnlyList<Collection>> GetPersonalAsync(Guid ownerId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PlaceCollection>> GetPersonalAsync(Guid ownerId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Добавляет новую подборку к текущим изменениям
     /// </summary>
-    void Add(Collection collection);
+    void Add(PlaceCollection collection);
 
     /// <summary>
     /// Возвращает подборки UnderEkat с доступом по ссылке
     /// </summary>
-    Task<IReadOnlyList<Collection>> GetOfficialAsync(
+    Task<IReadOnlyList<PlaceCollection>> GetOfficialAsync(
         IReadOnlyCollection<Guid>? collectionIds, CancellationToken cancellationToken);
 }

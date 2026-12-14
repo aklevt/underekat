@@ -12,7 +12,7 @@ public interface IPlaceReadSource
     /// </summary>
     Task<IReadOnlyList<Place>> GetPlacesAsync(IReadOnlyCollection<Guid>? ids = null);
 
-    Task<IReadOnlyList<Collection>> GetCollectionsAsync();
+    Task<IReadOnlyList<PlaceCollection>> GetCollectionsAsync();
 
     /// <summary>
     /// Возвращает актуальность мест по оценкам, места без оценок в результат не входят

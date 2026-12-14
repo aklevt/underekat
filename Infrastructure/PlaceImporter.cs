@@ -45,7 +45,7 @@ public class PlaceImporter
             || data.Places.Select(p => p.Id).Distinct().Count() != data.Places.Length)
             throw new InvalidOperationException("В файле есть повторы id у мест или подборок");
 
-        IQueryable<Collection> collectionQuery = db.Collections;
+        IQueryable<PlaceCollection> collectionQuery = db.Collections;
         IQueryable<Place> placeQuery = db.Places;
         if (dryRun)
         {
@@ -67,7 +67,7 @@ public class PlaceImporter
                 continue;
             }
 
-            var collection = new Collection(item.Id, authorId, item.Name);
+            var collection = new PlaceCollection(item.Id, authorId, item.Name);
             collection.ChangeVisibility(authorId, item.IsPublic);
             collections.Add(collection.Id, collection);
             if (!dryRun)
@@ -176,7 +176,7 @@ public class PlaceImporter
     /// <summary>
     /// Проверяет, что подборка доступна для импорта от имени UnderEkat
     /// </summary>
-    private static void EnsureImportableCollection(Collection collection)
+    private static void EnsureImportableCollection(PlaceCollection collection)
     {
         if (collection.OwnerId != authorId)
             throw new InvalidOperationException($"Подборка {collection.Id} принадлежит другому владельцу");

@@ -4,7 +4,7 @@ namespace UnderEkat.Api.Domain.Entities;
 /// Обычная подборка, составом которой управляет владелец
 /// Хранит ссылки на места по id, не управляет самими местами
 /// </summary>
-public class Collection
+public class PlaceCollection
 {
     private readonly List<CollectionPlaceLink> placeLinks = [];
 
@@ -24,10 +24,10 @@ public class Collection
     /// </summary>
     public IReadOnlyList<Guid> PlaceIds => placeLinks.Select(link => link.PlaceId).ToArray();
 
-    public Collection(Guid ownerId, string name)
+    public PlaceCollection(Guid ownerId, string name)
         : this(Guid.NewGuid(), ownerId, name) { }
 
-    public Collection(Guid id, Guid ownerId, string name)
+    public PlaceCollection(Guid id, Guid ownerId, string name)
     {
         if (id == Guid.Empty)
             throw new ArgumentException("Не указан id подборки", nameof(id));

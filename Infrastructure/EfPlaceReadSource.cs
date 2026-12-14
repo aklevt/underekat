@@ -26,7 +26,7 @@ public class EfPlaceReadSource : IPlaceReadSource
         return await query.OrderBy(p => p.Name).ThenBy(p => p.Id).ToListAsync();
     }
 
-    public async Task<IReadOnlyList<Collection>> GetCollectionsAsync()
+    public async Task<IReadOnlyList<PlaceCollection>> GetCollectionsAsync()
     {
         return await db.Collections.AsNoTracking()
             .OrderBy(c => c.Name).ThenBy(c => c.Id).ToListAsync();

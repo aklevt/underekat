@@ -31,7 +31,7 @@ public class PlaceServiceTests
     public async Task test_CreatePersonal_PublicCollection()
     {
         var authorId = Guid.NewGuid();
-        var collection = new Collection(authorId, "Collection");
+        var collection = new PlaceCollection(authorId, "Collection");
         collection.ChangeVisibility(authorId, true);
         var places = new FakePlaceRepository { HasPublished = false };
         var unitOfWork = new FakeUnitOfWork();
@@ -58,7 +58,7 @@ public class PlaceServiceTests
     public async Task test_CreatePersonal_PrivateCollection()
     {
         var authorId = Guid.NewGuid();
-        var collection = new Collection(authorId, "Collection");
+        var collection = new PlaceCollection(authorId, "Collection");
         var unitOfWork = new FakeUnitOfWork();
         var events = new FakeProductEventRecorder();
         var service = CreateService(
@@ -77,7 +77,7 @@ public class PlaceServiceTests
     public void test_CreatePersonal_EmptyName()
     {
         var authorId = Guid.NewGuid();
-        var collection = new Collection(authorId, "Collection");
+        var collection = new PlaceCollection(authorId, "Collection");
         var service = CreateService(
             new FakePlaceRepository(), new FakeCollectionRepository { Own = collection },
             new FakeUnitOfWork(), new FakeProductEventRecorder());

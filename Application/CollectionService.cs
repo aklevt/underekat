@@ -50,7 +50,7 @@ public class CollectionService(
     public async Task<CollectionResponse> CreatePersonalAsync(
         Guid ownerId, CreateCollectionRequest request, CancellationToken cancellationToken)
     {
-        var collection = new Collection(ownerId, request.Name);
+        var collection = new PlaceCollection(ownerId, request.Name);
         collections.Add(collection);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return new CollectionResponse { Id = collection.Id, Name = collection.Name };
@@ -104,7 +104,7 @@ public class CollectionService(
     /// <summary>
     /// Сохраняет состав и доступ к подборке и публикует метки владельца, если подборка доступна по ссылке
     /// </summary>
-    private async Task<Collection?> SavePersonalAsync(
+    private async Task<PlaceCollection?> SavePersonalAsync(
         Guid collectionId, Guid ownerId, UpdateCollectionRequest? request, bool? isPublic, VisitInfo? visit,
         CancellationToken cancellationToken)
     {

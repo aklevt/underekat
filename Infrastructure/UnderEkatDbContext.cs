@@ -14,7 +14,7 @@ public class UnderEkatDbContext : DbContext
     public const string UniquePhotoIndexName = "IX_place_photos_place_id_content_hash";
 
     public DbSet<Place> Places => Set<Place>();
-    public DbSet<Collection> Collections => Set<Collection>();
+    public DbSet<PlaceCollection> Collections => Set<PlaceCollection>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<PlacePhoto> PlacePhotos => Set<PlacePhoto>();
@@ -90,7 +90,7 @@ public class UnderEkatDbContext : DbContext
         saved.Property(s => s.UserId).HasColumnName("user_id");
         saved.Property(s => s.CollectionId).HasColumnName("collection_id");
         saved.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
-        saved.HasOne<Collection>().WithMany().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Restrict);
+        saved.HasOne<PlaceCollection>().WithMany().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureFeedback(ModelBuilder modelBuilder)
@@ -197,13 +197,13 @@ public class UnderEkatDbContext : DbContext
     }
 
     /// <summary>
-    /// Описывает хранение Collection в collections, а списка PlaceLinks в collection_places
+    /// Описывает хранение PlaceCollection в collections, а списка PlaceLinks в collection_places
     /// Изменения связей сохраняются в БД при вызове SaveChanges
     /// Удаление связи из списка исключает место из подборки, но не удаляет само место
     /// </summary>
     private static void ConfigureCollections(ModelBuilder modelBuilder)
     {
-        var collection = modelBuilder.Entity<Collection>();
+        var collection = modelBuilder.Entity<PlaceCollection>();
 
         collection.ToTable("collections");
         collection.HasKey(c => c.Id);
