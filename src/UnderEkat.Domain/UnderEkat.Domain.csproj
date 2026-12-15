@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="UnderEkat.Application" />
+    <InternalsVisibleTo Include="UnderEkat.Infrastructure" />
+    <InternalsVisibleTo Include="UnderEkat.Api.Tests" />
+  </ItemGroup>
+
+</Project>

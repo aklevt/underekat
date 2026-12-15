@@ -20,6 +20,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../UnderEkat.Api.csproj" />
+    <ProjectReference Include="../../src/UnderEkat.Domain/UnderEkat.Domain.csproj" />
+    <ProjectReference Include="../../src/UnderEkat.Application/UnderEkat.Application.csproj" />
+    <ProjectReference Include="../../src/UnderEkat.Infrastructure/UnderEkat.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/UnderEkat.Api/UnderEkat.Api.csproj" />
   </ItemGroup>
 </Project>

@@ -17,7 +17,7 @@
 
 ```bash
 docker compose up -d --wait
-dotnet run --project UnderEkat.Api.csproj --launch-profile http
+dotnet run --project src/UnderEkat.Api/UnderEkat.Api.csproj --launch-profile http
 ```
 
 Проверка API (получение списка публичных мест):

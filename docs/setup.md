@@ -28,7 +28,7 @@ docker compose up -d --wait
 Сохранить строку подключения API. Вместо `POSTGRES_PASSWORD` подставить тот же пароль, что в `.env`:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=underekat;Username=underekat;Password=POSTGRES_PASSWORD" --project UnderEkat.Api.csproj
+dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=underekat;Username=underekat;Password=POSTGRES_PASSWORD" --project src/UnderEkat.Api/UnderEkat.Api.csproj
 ```
 
 ## Таблицы и данные
@@ -36,13 +36,13 @@ dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;D
 Создать таблицы из готовых миграций:
 
 ```bash
-dotnet ef database update --project UnderEkat.Api.csproj -- --environment Development
+dotnet ef database update --project src/UnderEkat.Infrastructure/UnderEkat.Infrastructure.csproj --startup-project src/UnderEkat.Api/UnderEkat.Api.csproj -- --environment Development
 ```
 
 Загрузить места из файла:
 
 ```bash
-dotnet run --project UnderEkat.Api.csproj --launch-profile http -- import data/import/places.json
+dotnet run --project src/UnderEkat.Api/UnderEkat.Api.csproj --launch-profile http -- import data/import/places.json
 ```
 
 Дальше - [локальный запуск](local-run.md).

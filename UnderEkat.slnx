@@ -1,4 +1,7 @@
 <Solution>
-  <Project Path="UnderEkat.Api.csproj" />
+  <Project Path="src/UnderEkat.Domain/UnderEkat.Domain.csproj" />
+  <Project Path="src/UnderEkat.Application/UnderEkat.Application.csproj" />
+  <Project Path="src/UnderEkat.Infrastructure/UnderEkat.Infrastructure.csproj" />
+  <Project Path="src/UnderEkat.Api/UnderEkat.Api.csproj" />
   <Project Path="tests/UnderEkat.Api.Tests/UnderEkat.Api.Tests.csproj" />
 </Solution>

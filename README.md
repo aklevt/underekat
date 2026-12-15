@@ -69,8 +69,8 @@
 docker compose up -d
 
 # Применение миграций и запуск бэкенда (http://localhost:5245)
-dotnet ef database update --project UnderEkat.Api.csproj
-dotnet run --project UnderEkat.Api.csproj
+dotnet ef database update --project src/UnderEkat.Infrastructure/UnderEkat.Infrastructure.csproj --startup-project src/UnderEkat.Api/UnderEkat.Api.csproj
+dotnet run --project src/UnderEkat.Api/UnderEkat.Api.csproj
 
 # Запуск тестов
 dotnet test
