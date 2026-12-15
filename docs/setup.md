@@ -39,11 +39,8 @@ dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;D
 dotnet ef database update --project src/UnderEkat.Infrastructure/UnderEkat.Infrastructure.csproj --startup-project src/UnderEkat.Api/UnderEkat.Api.csproj -- --environment Development
 ```
 
-Загрузить места из файла:
-
-```bash
-dotnet run --project src/UnderEkat.Api/UnderEkat.Api.csproj --launch-profile http -- import data/import/places.json
-```
+Метки и подборки наполняются через интерфейс редактора. Локальный стенд
+можно восстановить из дампа базы
 
 Дальше - [локальный запуск](local-run.md).
 При обычном запуске эти шаги повторять не надо, но если в Git появились новые

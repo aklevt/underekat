@@ -259,7 +259,7 @@ Accept: application/json
 GET {{host}}/api/v1/places?search=рязанова
 Accept: application/json
 
-### Карточка импортированного места
+### Карточка официального места
 GET {{host}}/api/v1/places/66fb92a5-0a32-4fdd-a5e5-61ad7229e92f
 Accept: application/json
 

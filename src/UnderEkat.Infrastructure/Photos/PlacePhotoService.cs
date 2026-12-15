@@ -63,26 +63,22 @@ public class PlacePhotoService(UnderEkatDbContext db, IConfiguration configurati
     }
 
     /// <summary>
-    /// Проверяет файл и дубликаты одним способом для API и пакетного импорта
-    /// При предпросмотре читает локальный файл без записи на диск и в БД
+    /// Проверяет файл и дубликаты, затем записывает фото на диск и в БД
     /// </summary>
     public async Task<(PlacePhoto Photo, bool Added)> SaveAsync(
-        Place place, Stream source, Guid? uploadedById, bool dryRun, CancellationToken cancellationToken)
+        Place place, Stream source, Guid? uploadedById, CancellationToken cancellationToken)
     {
-        if (place.IsDeleted || (uploadedById is null && place.AuthorId != SystemUsers.UnderEkatId))
-            throw new InvalidDataException("Фото нельзя импортировать для этого места");
+        if (place.IsDeleted)
+            throw new InvalidDataException("Нельзя добавить фото удаленному месту");
 
-        if (!dryRun)
-            EnsureStorageMounted();
+        EnsureStorageMounted();
 
         var photoId = Guid.NewGuid();
-        var temporaryPath = dryRun ? null : Path.Combine(root, ".staging", photoId.ToString("N"));
+        var temporaryPath = Path.Combine(root, ".staging", photoId.ToString("N"));
 
         try
         {
-            var file = temporaryPath is null
-                ? await PhotoFile.InspectAsync(source, null, cancellationToken)
-                : await WriteTemporaryPhotoAsync(source, temporaryPath, cancellationToken);
+            var file = await WriteTemporaryPhotoAsync(source, temporaryPath, cancellationToken);
             var duplicate = await FindByHashAsync(place.Id, file.Hash, cancellationToken);
             if (duplicate is not null)
                 return (duplicate, false);
@@ -98,12 +94,9 @@ public class PlacePhotoService(UnderEkatDbContext db, IConfiguration configurati
                 CreatedAt = DateTime.UtcNow
             };
 
-            if (dryRun)
-                return (photo, true);
-
             var path = GetPath(photo);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.Move(temporaryPath!, path);
+            File.Move(temporaryPath, path);
             db.PlacePhotos.Add(photo);
             try
             {
@@ -134,8 +127,7 @@ public class PlacePhotoService(UnderEkatDbContext db, IConfiguration configurati
         }
         finally
         {
-            if (temporaryPath is not null)
-                TryDelete(temporaryPath);
+            TryDelete(temporaryPath);
         }
     }
 

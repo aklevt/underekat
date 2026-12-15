@@ -78,7 +78,7 @@ public class PlacePhotoController(IPlacePhotoService photos, ILogger<PlacePhotoC
 
         try
         {
-            var result = await photos.SaveAsync(place, Request.Body, userId, dryRun: false, cancellationToken);
+            var result = await photos.SaveAsync(place, Request.Body, userId, cancellationToken);
             var response = ToResponse(result.Photo);
             if (!result.Added)
                 return Ok(response);

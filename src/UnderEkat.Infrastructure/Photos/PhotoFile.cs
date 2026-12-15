@@ -13,12 +13,12 @@ internal static class PhotoFile
 
     /// <summary>
     /// Читает фото частями (чтобы не загружать файл целиком в память)
-    /// Проверяет формат и размер, считает хеш и при наличии временного пути записывает туда файл
+    /// Проверяет формат и размер, считает хеш и записывает файл во временный путь
     /// </summary>
     public static async Task<(string Hash, string ContentType, string Extension)> InspectAsync(
-        Stream source, string? temporaryPath, CancellationToken cancellationToken)
+        Stream source, string temporaryPath, CancellationToken cancellationToken)
     {
-        await using var target = temporaryPath is null ? null : new FileStream(
+        await using var target = new FileStream(
             temporaryPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, BufferSize, useAsync: true);
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -32,17 +32,15 @@ internal static class PhotoFile
                 throw new InvalidDataException("Фото должно занимать не более 10 МиБ");
 
             hash.AppendData(buffer.AsSpan(0, read));
-            if (target is not null)
-                await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
         }
 
         if (total < 8)
             throw new InvalidDataException("Не удалось прочитать изображение");
 
-        var image = target ?? source;
-        image.Position = 0;
+        target.Position = 0;
         var signature = new byte[8];
-        await image.ReadExactlyAsync(signature, cancellationToken);
+        await target.ReadExactlyAsync(signature, cancellationToken);
         var format = Formats.FirstOrDefault(candidate => candidate.Matches(signature));
         if (format is null)
             throw new InvalidDataException("Поддерживаются только фотографии JPEG и PNG");
@@ -50,7 +48,7 @@ internal static class PhotoFile
         (int Width, int Height) dimensions;
         try
         {
-            dimensions = format.ReadDimensions(image);
+            dimensions = format.ReadDimensions(target);
         }
         catch (EndOfStreamException exception)
         {

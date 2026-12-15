@@ -26,7 +26,7 @@ public interface IPlacePhotoService
     /// Проверяет фото и дубликаты, при сохранении записывает файл на диск
     /// </summary>
     Task<(PlacePhoto Photo, bool Added)> SaveAsync(
-        Place place, Stream source, Guid? uploadedById, bool dryRun, CancellationToken cancellationToken);
+        Place place, Stream source, Guid? uploadedById, CancellationToken cancellationToken);
 
     Task DeleteAsync(PlacePhoto photo, CancellationToken cancellationToken);
 }
