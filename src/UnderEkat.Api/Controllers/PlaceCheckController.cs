@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UnderEkat.Api.Application;
-using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
 
 namespace UnderEkat.Api.Controllers;
@@ -27,19 +26,12 @@ public class PlaceCheckController(PlaceCheckService checks) : ControllerBase
     public async Task<ActionResult<PlaceFreshnessResponse>> Vote(
         Guid id, PlaceCheckRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var freshness = await checks.VoteAsync(
-                id, User.GetUserId(), request.Ok!.Value, DateTime.UtcNow, cancellationToken);
-            if (freshness is null)
-                return NotFound();
+        var freshness = await checks.VoteAsync(
+            id, User.GetUserId(), request.Ok!.Value, DateTime.UtcNow, cancellationToken);
+        if (freshness is null)
+            return NotFound();
 
-            return Ok(freshness);
-        }
-        catch (PlaceCheckAlreadyExistsException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: exception.Message);
-        }
+        return Ok(freshness);
     }
 
     [HttpDelete("{id:guid}/vote")]

@@ -21,14 +21,7 @@ public class FeedbackController(FeedbackService feedbacks) : ControllerBase
     public async Task<IActionResult> Create(CreateFeedbackRequest request, CancellationToken cancellationToken)
     {
         var userId = User.FindUserId();
-        try
-        {
-            await feedbacks.SubmitAsync(request.Text, userId, cancellationToken);
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        await feedbacks.SubmitAsync(request.Text, userId, cancellationToken);
 
         return NoContent();
     }

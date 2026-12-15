@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using UnderEkat.Api.Application;
-using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Configuration;
 
@@ -46,10 +45,6 @@ public class AuthController : ControllerBase
 
             return StatusCode(StatusCodes.Status201Created, response);
         }
-        catch (LoginAlreadyTakenException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: exception.Message);
-        }
         catch (ArgumentException exception)
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest,
@@ -65,24 +60,17 @@ public class AuthController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login(LoginRequest request)
     {
-        try
+        var result = await auth.LoginAsync(request.Login, request.Password);
+        Response.Cookies.Append(SessionAuthenticationHandler.CookieName, result.Token, new CookieOptions
         {
-            var result = await auth.LoginAsync(request.Login, request.Password);
-            Response.Cookies.Append(SessionAuthenticationHandler.CookieName, result.Token, new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = !environment.IsDevelopment(),
-                SameSite = SameSiteMode.Lax,
-                Path = "/",
-                Expires = new DateTimeOffset(result.ExpiresAt)
-            });
+            HttpOnly = true,
+            Secure = !environment.IsDevelopment(),
+            SameSite = SameSiteMode.Lax,
+            Path = "/",
+            Expires = new DateTimeOffset(result.ExpiresAt)
+        });
 
-            return NoContent();
-        }
-        catch (InvalidCredentialsException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: exception.Message);
-        }
+        return NoContent();
     }
 
     [HttpGet("me")]

@@ -57,17 +57,10 @@ public class CollectionController(CollectionService collections) : ControllerBas
     public async Task<ActionResult<CollectionResponse>> CreatePersonal(
         CreateCollectionRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var collection = await collections.CreatePersonalAsync(
-                User.GetUserId(), request, cancellationToken);
+        var collection = await collections.CreatePersonalAsync(
+            User.GetUserId(), request, cancellationToken);
 
-            return CreatedAtRoute(nameof(GetPersonalCollection), new { id = collection.Id }, collection);
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        return CreatedAtRoute(nameof(GetPersonalCollection), new { id = collection.Id }, collection);
     }
 
     [Authorize]
@@ -79,17 +72,10 @@ public class CollectionController(CollectionService collections) : ControllerBas
     public async Task<IActionResult> UpdatePersonal(
         Guid id, UpdateCollectionRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var collection = await collections.UpdatePersonalAsync(
-                id, User.GetUserId(), request, ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
+        var collection = await collections.UpdatePersonalAsync(
+            id, User.GetUserId(), request, ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
 
-            return collection is null ? NotFound() : Ok(collection);
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        return collection is null ? NotFound() : Ok(collection);
     }
 
     [Authorize]
@@ -101,18 +87,11 @@ public class CollectionController(CollectionService collections) : ControllerBas
     public async Task<IActionResult> ChangePersonalLinkAccess(
         Guid id, ChangeCollectionVisibilityRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var changed = await collections.ChangeVisibilityAsync(
-                id, User.GetUserId(), request.IsPublic!.Value,
-                ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
+        var changed = await collections.ChangeVisibilityAsync(
+            id, User.GetUserId(), request.IsPublic!.Value,
+            ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
 
-            return changed ? NoContent() : NotFound();
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        return changed ? NoContent() : NotFound();
     }
 
     [Authorize]

@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using UnderEkat.Api.Application;
-using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Contracts;
 
@@ -22,18 +21,11 @@ public class ProductAnalyticsController(ProductEventService productEvents) : Con
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Record(CreateProductEventRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var recorded = await productEvents.RecordAsync(request, ProductAnalytics.ReadVisit(HttpContext),
-                User.FindUserId(), DateTime.UtcNow, cancellationToken);
+        var recorded = await productEvents.RecordAsync(request, ProductAnalytics.ReadVisit(HttpContext),
+            User.FindUserId(), DateTime.UtcNow, cancellationToken);
 
-            return recorded
-                ? NoContent()
-                : Problem(statusCode: StatusCodes.Status400BadRequest, title: "Некорректное событие аналитики");
-        }
-        catch (InvalidProductEventException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        return recorded
+            ? NoContent()
+            : Problem(statusCode: StatusCodes.Status400BadRequest, title: "Некорректное событие аналитики");
     }
 }

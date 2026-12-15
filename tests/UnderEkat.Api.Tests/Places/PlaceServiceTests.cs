@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using UnderEkat.Api.Application;
+using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.ValueObjects;
@@ -147,7 +148,7 @@ public class PlaceServiceTests
             new FakeUnitOfWork(), new FakeProductEventRecorder());
         var request = new UpdateOfficialPlaceRequest(null, null, null, null, null, null, null, null);
 
-        Assert.ThrowsAsync<UnauthorizedAccessException>(
+        Assert.ThrowsAsync<ForbiddenException>(
             () => service.UpdateOfficialAsync(place.Id, request, CancellationToken.None));
     }
 

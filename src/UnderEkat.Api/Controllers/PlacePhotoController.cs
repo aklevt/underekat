@@ -85,15 +85,9 @@ public class PlacePhotoController(IPlacePhotoService photos, ILogger<PlacePhotoC
 
             return CreatedAtRoute(nameof(GetPhoto), new { placeId, photoId = result.Photo.Id }, response);
         }
-        catch (InvalidDataException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
-        catch (PhotoStorageFullException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: exception.Message);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (
+            (exception is IOException or UnauthorizedAccessException)
+            && exception is not (PhotoStorageFullException or InvalidDataException))
         {
             if (exception is BadHttpRequestException)
                 throw;

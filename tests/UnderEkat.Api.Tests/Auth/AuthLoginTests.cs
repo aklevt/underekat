@@ -112,18 +112,17 @@ public class AuthLoginControllerTests
 
     [TestCase("missing", "sample password")]
     [TestCase("username", "wrong password")]
-    public async Task Login_InvalidCredentials(string login, string password)
+    public void Login_InvalidCredentials(string login, string password)
     {
         var users = new FakeUserRepository();
         AuthTestFactory.AddUser(users, "username", "sample password");
         var sessions = new FakeUserSessionRepository();
         var controller = AuthTestFactory.CreateController(users, sessions);
 
-        var result = await controller.Login(new LoginRequest { Login = login, Password = password });
+        var exception = Assert.ThrowsAsync<InvalidCredentialsException>(() =>
+            controller.Login(new LoginRequest { Login = login, Password = password }));
 
-        var response = (ObjectResult)result;
-        Assert.That(response.StatusCode, Is.EqualTo(StatusCodes.Status401Unauthorized));
-        Assert.That(((ProblemDetails)response.Value!).Title, Is.EqualTo("Неверный логин или пароль"));
+        Assert.That(exception!.Message, Is.EqualTo("Неверный логин или пароль"));
         Assert.That(controller.Response.Headers.SetCookie, Is.Empty);
         Assert.That(sessions.Sessions, Is.Empty);
     }

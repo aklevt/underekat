@@ -36,6 +36,8 @@ public class Program
                 );
             });
         builder.Services.AddOpenApi();
+        builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<ApiExceptionHandler>();
         builder.Services.AddApiRequestSecurity(builder.Environment);
         builder.Services.AddDbContext<UnderEkatDbContext>(options =>
         {
@@ -106,6 +108,7 @@ public class Program
             });
         }
 
+        app.UseExceptionHandler();
         app.UseForwardedHeaders();
 
         if (app.Environment.IsDevelopment())

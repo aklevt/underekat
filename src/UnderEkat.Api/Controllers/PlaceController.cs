@@ -63,19 +63,12 @@ public class PlaceController(PublicReadService readService, PlaceService placeSe
     public async Task<ActionResult<PlaceResponse>> CreatePersonal(
         CreatePersonalPlaceRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var place = await placeService.CreatePersonalAsync(
-                User.GetUserId(), request, ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
+        var place = await placeService.CreatePersonalAsync(
+            User.GetUserId(), request, ProductAnalytics.ReadVisit(HttpContext), cancellationToken);
 
-            return place is null
-                ? NotFound()
-                : CreatedAtRoute(nameof(GetPersonalPlace), new { id = place.Id }, place);
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        return place is null
+            ? NotFound()
+            : CreatedAtRoute(nameof(GetPersonalPlace), new { id = place.Id }, place);
     }
 
     [Authorize]
@@ -87,17 +80,10 @@ public class PlaceController(PublicReadService readService, PlaceService placeSe
     public async Task<ActionResult<PlaceResponse>> UpdatePersonal(
         Guid id, UpdatePlaceRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var place = await placeService.UpdatePersonalAsync(
-                id, User.GetUserId(), request, cancellationToken);
+        var place = await placeService.UpdatePersonalAsync(
+            id, User.GetUserId(), request, cancellationToken);
 
-            return place is null ? NotFound() : Ok(place);
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        return place is null ? NotFound() : Ok(place);
     }
 
     [Authorize]
@@ -119,15 +105,8 @@ public class PlaceController(PublicReadService readService, PlaceService placeSe
     public async Task<ActionResult<PlaceResponse>> CreateOfficial(
         CreateOfficialPlaceRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var place = await placeService.CreateOfficialAsync(User.GetUserId(), request, cancellationToken);
-            return CreatedAtRoute(nameof(GetPlace), new { id = place.Id }, place);
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        var place = await placeService.CreateOfficialAsync(User.GetUserId(), request, cancellationToken);
+        return CreatedAtRoute(nameof(GetPlace), new { id = place.Id }, place);
     }
 
     [Authorize(Roles = nameof(UserRole.Editor))]
@@ -139,18 +118,7 @@ public class PlaceController(PublicReadService readService, PlaceService placeSe
     public async Task<ActionResult<PlaceResponse>> UpdateOfficial(
         Guid id, UpdateOfficialPlaceRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var place = await placeService.UpdateOfficialAsync(id, request, cancellationToken);
-            return place is null ? NotFound() : Ok(place);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (ArgumentException exception)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message);
-        }
+        var place = await placeService.UpdateOfficialAsync(id, request, cancellationToken);
+        return place is null ? NotFound() : Ok(place);
     }
 }

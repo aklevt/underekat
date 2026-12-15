@@ -155,19 +155,18 @@ public class AuthRegisterControllerTests
     }
 
     [Test]
-    public async Task Register_LoginTakenOnAdd()
+    public void Register_LoginTakenOnAdd()
     {
         var users = new FakeUserRepository { LoginTakenOnAdd = true };
         var controller = AuthTestFactory.CreateController(users, new FakeUserSessionRepository());
 
-        var result = await controller.Register(new RegisterRequest
-        {
-            Login = "username", Password = "sample password"
-        });
+        var exception = Assert.ThrowsAsync<LoginAlreadyTakenException>(() =>
+            controller.Register(new RegisterRequest
+            {
+                Login = "username", Password = "sample password"
+            }));
 
-        var response = (ObjectResult)result.Result!;
-        var problem = (ProblemDetails)response.Value!;
-        Assert.That(response.StatusCode, Is.EqualTo(StatusCodes.Status409Conflict));
-        Assert.That(problem.Title, Is.EqualTo("Логин уже занят"));
+        Assert.That(exception!.Message, Is.EqualTo("Логин уже занят"));
+        Assert.That(users.Users, Is.Empty);
     }
 }

@@ -1,3 +1,4 @@
+using UnderEkat.Api.Application.Exceptions;
 using UnderEkat.Api.Contracts;
 using UnderEkat.Api.Domain.Entities;
 using UnderEkat.Api.Domain.ValueObjects;
@@ -141,7 +142,7 @@ public class PlaceService(
 
         var authorId = SystemUsers.UnderEkatId;
         if (place.AuthorId != authorId)
-            throw new UnauthorizedAccessException("Изменять официальное место может только UnderEkat");
+            throw new ForbiddenException("Изменять официальное место может только UnderEkat");
 
         return await UpdatePlaceAsync(place, authorId, request, cancellationToken);
     }
