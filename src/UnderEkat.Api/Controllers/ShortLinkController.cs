@@ -40,13 +40,9 @@ public class ShortLinkController(IProductEventRecorder events, IConfiguration co
 
         var device = ProductAnalytics.ReadDevice(HttpContext);
 
-        var visitorId = Guid.NewGuid();
-        var visitId = Guid.NewGuid();
-        if (ProductAnalytics.TryReadVisit(HttpContext, out var headerVisitorId, out var headerVisitId))
-        {
-            visitorId = headerVisitorId;
-            visitId = headerVisitId;
-        }
+        var visitorId = ProductAnalytics.ReadVisitorId(HttpContext) ?? Guid.NewGuid();
+        var visitId = ProductAnalytics.ReadVisitId(HttpContext) ?? Guid.NewGuid();
+        ProductAnalytics.WriteVisitCookies(HttpContext, visitorId, visitId);
 
         var userId = User.FindUserId();
 

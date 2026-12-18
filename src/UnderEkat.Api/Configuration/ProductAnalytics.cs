@@ -6,6 +6,8 @@ internal static class ProductAnalytics
 {
     internal const string VisitorHeader = "X-Analytics-Visitor-Id";
     internal const string VisitHeader = "X-Analytics-Visit-Id";
+    internal const string VisitorCookie = "ue_vid";
+    internal const string VisitCookie = "ue_sid";
 
     /// <summary>
     /// Определяет тип устройства по полю User-Agent запроса
@@ -18,12 +20,31 @@ internal static class ProductAnalytics
             || userAgent.Contains("iPhone", StringComparison.OrdinalIgnoreCase) ? "mobile" : "desktop";
     }
 
+    /// <summary>
+    /// Читает id посетителя из заголовка, затем из cookie
+    /// </summary>
+    internal static Guid? ReadVisitorId(HttpContext context)
+    {
+        return ReadGuid(context.Request.Headers[VisitorHeader])
+            ?? ReadGuid(context.Request.Cookies[VisitorCookie]);
+    }
+
+    /// <summary>
+    /// Читает id визита из заголовка, затем из cookie
+    /// </summary>
+    internal static Guid? ReadVisitId(HttpContext context)
+    {
+        return ReadGuid(context.Request.Headers[VisitHeader])
+            ?? ReadGuid(context.Request.Cookies[VisitCookie]);
+    }
+
     internal static VisitInfo? ReadVisit(HttpContext context)
     {
-        var headers = context.Request.Headers;
-        var hasVisitor = Guid.TryParse(headers[VisitorHeader], out var visitorId) && visitorId != Guid.Empty;
-        var hasVisit = Guid.TryParse(headers[VisitHeader], out var visitId) && visitId != Guid.Empty;
-        return hasVisitor && hasVisit ? new VisitInfo(visitorId, visitId) : null;
+        var visitorId = ReadVisitorId(context);
+        var visitId = ReadVisitId(context);
+        return visitorId.HasValue && visitId.HasValue
+            ? new VisitInfo(visitorId.Value, visitId.Value)
+            : null;
     }
 
     internal static bool TryReadVisit(HttpContext context, out Guid visitorId, out Guid visitId)
@@ -32,5 +53,33 @@ internal static class ProductAnalytics
         visitorId = visit?.VisitorId ?? Guid.Empty;
         visitId = visit?.VisitId ?? Guid.Empty;
         return visit is not null;
+    }
+
+    /// <summary>
+    /// Сохраняет id посетителя и визита, чтобы короткая ссылка и следующие события совпадали
+    /// </summary>
+    internal static void WriteVisitCookies(HttpContext context, Guid visitorId, Guid visitId)
+    {
+        var secure = context.Request.IsHttps;
+        context.Response.Cookies.Append(VisitorCookie, visitorId.ToString(), new CookieOptions
+        {
+            Path = "/",
+            MaxAge = TimeSpan.FromDays(365),
+            SameSite = SameSiteMode.Lax,
+            Secure = secure,
+            HttpOnly = false
+        });
+        context.Response.Cookies.Append(VisitCookie, visitId.ToString(), new CookieOptions
+        {
+            Path = "/",
+            SameSite = SameSiteMode.Lax,
+            Secure = secure,
+            HttpOnly = false
+        });
+    }
+
+    private static Guid? ReadGuid(string? value)
+    {
+        return Guid.TryParse(value, out var id) && id != Guid.Empty ? id : null;
     }
 }

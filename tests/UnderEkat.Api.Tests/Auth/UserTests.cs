@@ -32,6 +32,15 @@ public class UserTests
         Assert.Throws<ArgumentException>(() => new User(login, "test-hash"));
     }
 
+    [TestCase("user@example.com", "символ @")]
+    [TestCase("user name", "пробел")]
+    public void Create_InvalidLoginMessage(string login, string expected)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => new User(login, "test-hash"));
+
+        Assert.That(exception!.Message, Does.Contain(expected));
+    }
+
     [Test]
     public void Create_AllowedCharacters()
     {

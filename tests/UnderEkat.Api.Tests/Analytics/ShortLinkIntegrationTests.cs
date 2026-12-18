@@ -1,6 +1,8 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
 using NUnit.Framework;
+using UnderEkat.Api.Configuration;
 using UnderEkat.Api.Infrastructure;
 using UnderEkat.Api.Tests.TestSupport;
 
@@ -54,7 +56,7 @@ public class ShortLinkIntegrationTests
         Assert.That(productEvent!.TargetUrl, Is.EqualTo("/"));
     }
 
-[Test]
+    [Test]
     public async Task OverriddenSlug_RedirectsToTargetUrl()
     {
         var response = await client.GetAsync("/s/dev-null");
@@ -64,6 +66,28 @@ public class ShortLinkIntegrationTests
 
         var productEvent = (await ReadEventsAsync()).Single(e => e.Slug == "dev-null");
         Assert.That(productEvent.TargetUrl, Is.EqualTo("/dev/null"));
+    }
+
+    [Test]
+    public async Task DefaultSlug_SetsVisitorCookieAndReusesIt()
+    {
+        var response = await client.GetAsync("/s/test_source");
+        var cookies = SetCookieHeaderValue.ParseList(response.Headers.GetValues("Set-Cookie").ToList());
+        var visitorCookie = cookies.Single(cookie => cookie.Name == ProductAnalytics.VisitorCookie);
+        var visitCookie = cookies.Single(cookie => cookie.Name == ProductAnalytics.VisitCookie);
+        var visitorId = Guid.Parse(visitorCookie.Value.ToString());
+        var visitId = Guid.Parse(visitCookie.Value.ToString());
+
+        var firstEvent = (await ReadEventsAsync()).Single();
+        Assert.That(firstEvent.VisitorId, Is.EqualTo(visitorId));
+        Assert.That(firstEvent.VisitId, Is.EqualTo(visitId));
+
+        await client.GetAsync("/s/test_source");
+
+        var events = await ReadEventsAsync();
+        Assert.That(events, Has.Count.EqualTo(2));
+        Assert.That(events.Select(item => item.VisitorId), Is.All.EqualTo(visitorId));
+        Assert.That(events.Select(item => item.VisitId), Is.All.EqualTo(visitId));
     }
 
     private async Task ApplyMigrationsAsync()
@@ -93,24 +117,27 @@ public class ShortLinkIntegrationTests
             .UseNpgsql(postgres.ConnectionString)
             .Options;
         await using var db = new UnderEkatDbContext(options);
-        var payloads = await db
+        var rows = await db
             .ProductEvents.Where(e => e.Name == "short_link_opened")
             .OrderBy(e => e.RecordedAt)
-            .Select(e => e.Payload)
+            .Select(e => new { e.Payload, e.VisitorId, e.VisitId })
             .ToListAsync();
-        return payloads.Select(ParseEvent).ToList();
+        return rows.Select(row => ParseEvent(row.Payload, row.VisitorId, row.VisitId)).ToList();
     }
 
-    private static RecordedEvent ParseEvent(string payload)
+    private static RecordedEvent ParseEvent(string payload, Guid visitorId, Guid visitId)
     {
         using var document = System.Text.Json.JsonDocument.Parse(payload);
         var root = document.RootElement;
         return new RecordedEvent(
             root.GetProperty("slug").GetString()!,
             root.GetProperty("source").GetString()!,
-            root.GetProperty("targetUrl").GetString()!
+            root.GetProperty("targetUrl").GetString()!,
+            visitorId,
+            visitId
         );
     }
 
-    private sealed record RecordedEvent(string Slug, string Source, string TargetUrl);
+    private sealed record RecordedEvent(
+        string Slug, string Source, string TargetUrl, Guid VisitorId, Guid VisitId);
 }

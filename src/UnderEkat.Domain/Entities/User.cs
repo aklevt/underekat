@@ -43,11 +43,16 @@ public class User
 
         foreach (var character in login)
         {
-            if (!(character >= 'a' && character <= 'z'
+            if (character >= 'a' && character <= 'z'
                 || character >= 'A' && character <= 'Z'
                 || character >= '0' && character <= '9'
-                || character == '_' || character == '-'))
-                throw new ArgumentException("Логин может содержать латинские буквы, цифры, дефис и подчеркивание", nameof(login));
+                || character == '_' || character == '-')
+                continue;
+
+            var symbol = char.IsWhiteSpace(character) ? "пробел" : $"символ {character}";
+            throw new ArgumentException(
+                $"Логин не может содержать {symbol}. Подходят латинские буквы, цифры, дефис и подчеркивание",
+                nameof(login));
         }
     }
 
